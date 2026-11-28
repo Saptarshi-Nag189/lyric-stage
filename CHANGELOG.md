@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.7.4] - 2026-11-28
+
+### Fixed
+- Lines no longer get skipped when a backing vocal is sung over the main one (Sapphire,
+  Superheroes). Some word-timed sources give the backing vocal its own line, timed to run
+  at the same moment as the main line. The stage shows one line at a time - the one that
+  started last - so the backing line took over halfway and the rest of the main line was
+  never shown. Two lines sung together now become one: the main words as they are, the
+  backing words with them in parentheses, smaller and dimmer, the way bracketed backing
+  vocals already look. Lines that only touch, a held last note running into the next
+  line, stay apart. Cached songs are fixed too; nothing needs fetching again.
+
 ## [2.7.3] - 2026-11-24
 
 ### Changed

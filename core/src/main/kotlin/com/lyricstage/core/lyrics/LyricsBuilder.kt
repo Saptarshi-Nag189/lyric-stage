@@ -37,8 +37,47 @@ object LyricsBuilder {
 
     private fun norm(t: String) = t.lowercase().replace(NORM, "")
 
+    /**
+     * Some word-timed sources give a backing vocal its own line, sung at the same time as
+     * the main one (Sapphire, Superheroes). The stage shows one line at a time, the one
+     * that started last, so the backing line took over mid-line and the rest of the main
+     * line was never shown. Two word-timed lines are sung together when the second starts
+     * before the first's last word has begun; they become one line, the shorter one as
+     * backing words in parentheses - the way most sources write a backing vocal anyway -
+     * placed before or after the main words by which started first. Lines that merely
+     * touch (a held last note running into the next line) are left alone.
+     */
+    internal fun mergeOverlaps(input: List<RawLine>): List<RawLine> {
+        val out = ArrayList<RawLine>()
+        for (r in input) {
+            val prev = out.lastOrNull()
+            val pw = prev?.wordStarts
+            val rw = r.wordStarts
+            if (prev == null || pw.isNullOrEmpty() || rw.isNullOrEmpty() || r.startMs >= pw.last().startMs - OVERLAP_MS) {
+                out += r
+                continue
+            }
+            val (main, backing) = if (rw.size > pw.size) r to prev else prev to r
+            val inner = backing.wordStarts!!
+            val wrapped = if (backing.text.trim().startsWith("(")) inner else inner.mapIndexed { i, w ->
+                var t = w.text
+                if (i == 0) t = "($t"
+                if (i == inner.lastIndex) t = "$t)"
+                w.copy(text = t)
+            }
+            val bText = backing.text.trim().let { if (it.startsWith("(")) it else "($it)" }
+            val first = backing.startMs < main.startMs
+            out[out.lastIndex] = RawLine(
+                startMs = min(main.startMs, backing.startMs),
+                text = if (first) "$bText ${main.text.trim()}" else "${main.text.trim()} $bText",
+                wordStarts = if (first) wrapped + main.wordStarts!! else main.wordStarts!! + wrapped,
+            )
+        }
+        return out
+    }
+
     fun build(input: List<RawLine>, durationMs: Long?): List<LyricLine> {
-        val rows = mergeSameTime(input)
+        val rows = mergeSameTime(mergeOverlaps(input))
         val counts = HashMap<String, Int>()
         for (r in rows) if (r.raw.text.isNotEmpty()) counts.merge(norm(r.raw.text), 1, Int::plus)
 
@@ -142,6 +181,9 @@ object LyricsBuilder {
         while (t < tokens.size) out += tokens[t++]
         return out
     }
+
+    /** How far before the first line's last word a line must start to count as sung with it. */
+    private const val OVERLAP_MS = 100L
 
     private fun markBackingAndEmphasis(words: List<LyricWord>): List<LyricWord> {
         if (words.isEmpty()) return words

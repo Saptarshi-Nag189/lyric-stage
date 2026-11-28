@@ -14,6 +14,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsTest {
+    @Test fun backingLineSungWithTheMainOneIsNotSkipped() {
+        fun line(start: Long, vararg w: Pair<String, Long>) =
+            com.lyricstage.core.lyrics.TimedLine(start, w.map { (t, s) -> com.lyricstage.core.lyrics.TimedWord(t, s, s + 300) })
+        val lrc = com.lyricstage.core.lyrics.EnhancedLrc.write(
+            listOf(
+                line(142_900, "Touching" to 142_900, "on" to 143_300, "your" to 143_600, "body" to 143_900, "while" to 144_300, "you're" to 144_600, "pushing" to 144_900, "on" to 145_300, "me" to 145_600),
+                // the backing vocal, its own line, sung over the middle of the main one
+                line(143_500, "The" to 143_500, "lights" to 143_800, "your" to 144_200, "face" to 144_500),
+                line(146_200, "Don't" to 146_200, "you" to 146_500, "end" to 146_800, "the" to 147_100, "party" to 147_400),
+            ),
+        )
+        val lyrics = LyricsBuilder.fromLrc(lrc, 200_000)
+        // one line for the pair, then the next: nothing taken over mid-line
+        assertEquals(2, lyrics.lines.size)
+        val words = lyrics.lines[0].words
+        assertEquals("Touching", words.first().text)
+        assertTrue(words.take(9).none { it.backing })
+        assertTrue(words.drop(9).all { it.backing })
+        assertEquals(13, words.size)
+        // the main line is still on stage while its last word is sung
+        assertEquals(0, com.lyricstage.core.stage.LineTiming.visibleLine(lyrics, 145_700))
+    }
+
+    @Test fun linesThatOnlyTouchStayApart() {
+        fun line(start: Long, vararg w: Pair<String, Long>) =
+            com.lyricstage.core.lyrics.TimedLine(start, w.map { (t, s) -> com.lyricstage.core.lyrics.TimedWord(t, s, s + 600) })
+        // a held last note runs past the next line's start: still two lines
+        val lrc = com.lyricstage.core.lyrics.EnhancedLrc.write(
+            listOf(line(10_000, "Hold" to 10_000, "on" to 10_400), line(10_700, "Let" to 10_700, "go" to 11_000)),
+        )
+        assertEquals(2, LyricsBuilder.fromLrc(lrc, 60_000).lines.size)
+    }
+
     @Test fun parsesTimestamps() {
         assertEquals(83_450L, LrcParser.toMs("01", "23.45"))
         assertEquals(83_500L, LrcParser.toMs("01", "23.5"))
