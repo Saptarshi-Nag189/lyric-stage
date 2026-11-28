@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.3] - 2026-11-29
+
+### Changed
+- The lyric animation is chosen in one place: the Layout card at the top of Settings. Pick
+  a layout to lock it, or Auto - and with Auto, the layouts it rotates through are chosen
+  right below in the same card. The Auto rotation card on the Look page is gone.
+
 ## [2.8.2] - 2026-11-29
 
 ### Changed

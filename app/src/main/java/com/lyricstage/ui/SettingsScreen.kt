@@ -121,14 +121,25 @@ fun SettingsScreen(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -
 
             Spacer(Modifier.height(16.dp))
 
-            // the layout lock one tap from the top of Settings, the same pills as on the
-            // stage: the app's own control, kept out in front rather than a link away
+            // the one place the lyric animation is chosen: lock a layout, or leave it on Auto
+            // and pick which layouts Auto rotates through, right below
             UiCard {
                 Text(stringResource(R.string.settings_template), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoicePill(stringResource(R.string.template_auto), settings.template == null, accent, { vm.setTemplate(null) })
                     TemplateId.entries.forEach { id -> ChoicePill(id.label, settings.template == id, accent, { vm.setTemplate(id) }) }
+                }
+                if (settings.template == null) {
+                    Spacer(Modifier.height(20.dp))
+                    Text(stringResource(R.string.settings_auto_pool), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val shown = settings.autoPool.ifEmpty { TemplateId.entries.toSet() }
+                        TemplateId.entries.forEach { id ->
+                            ChoicePill(id.label, id in shown, accent, { vm.toggleAutoPool(id) })
+                        }
+                    }
                 }
             }
 
@@ -247,19 +258,6 @@ fun LookPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> Unit
     val beatPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     SettingsPage(stringResource(R.string.settings_look), onBack) {
-        // what Auto picks from; the lock itself is on the stage and at the top of Settings
-        UiCard {
-            Text(stringResource(R.string.settings_auto_pool), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val shown = s.autoPool.ifEmpty { TemplateId.entries.toSet() }
-                TemplateId.entries.forEach { id ->
-                    ChoicePill(id.label, id in shown, accent, { vm.toggleAutoPool(id) })
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-
         UiCard {
             Text(stringResource(R.string.settings_background), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
