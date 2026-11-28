@@ -4,9 +4,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import com.lyricstage.core.lyrics.LyricLine
 import com.lyricstage.core.stage.REF_PX
-import com.lyricstage.core.stage.TextMeasure
 import com.lyricstage.core.stage.WordMetrics
 import com.lyricstage.core.text.Graphemes
 import com.lyricstage.core.text.Script
@@ -41,10 +39,4 @@ fun measureWord(measurer: TextMeasurer, text: String, script: Script, density: D
         glyphs = glyphs,
         glyphOffsets = offsets,
     )
-}
-
-/** Backs the core's [TextMeasure] with Compose text layout at [REF_PX]. */
-class ComposeTextMeasure(private val measurer: TextMeasurer, private val density: Density) : TextMeasure {
-    override fun measure(text: String, line: LyricLine): WordMetrics =
-        measureWord(measurer, text, line.script, density)
 }

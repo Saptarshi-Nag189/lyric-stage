@@ -208,9 +208,11 @@ fun LyricStage(
     // stopped those very frames to blur every word on the main thread, which is what made
     // the switch to the overlay stutter. They are made ahead now, off the main thread:
     // the line on stage and the next one, whenever the line changes.
-    LaunchedEffect(prep, glassField) {
+    // With glass off nothing on stage is ever drawn as glass, so nothing is made.
+    LaunchedEffect(prep, glassField, glassOn) {
         val p = prep ?: return@LaunchedEffect
         val field = glassField ?: return@LaunchedEffect
+        if (!glassOn) return@LaunchedEffect
         snapshotFlow { frame.tick.longValue; frame.line }
             .distinctUntilChanged()
             .collect { li ->

@@ -69,19 +69,6 @@ object Colour {
 
     fun hueDistance(a: Float, b: Float): Float = min(abs(a - b), 1f - abs(a - b))
 
-    /** Darken [bg] (lowering HSL lightness) until [fg] on it reaches [minRatio]. */
-    fun darkenForContrast(bg: Int, fg: Int, minRatio: Double): Int {
-        if (contrast(bg, fg) >= minRatio) return bg
-        val (h, s, l) = toHsl(bg)
-        var lo = 0f
-        var hi = l
-        repeat(14) {
-            val mid = (lo + hi) / 2
-            if (contrast(fromHsl(h, s, mid), fg) >= minRatio) lo = mid else hi = mid
-        }
-        return fromHsl(h, s, lo)
-    }
-
     /** Raise [fg]'s HSL lightness (keeping hue) until it reaches [minRatio] against [bg]. */
     fun lightenForContrast(fg: Int, bg: Int, minRatio: Double): Int {
         if (contrast(fg, bg) >= minRatio) return fg
@@ -93,18 +80,5 @@ object Colour {
             if (contrast(fromHsl(h, s, mid), bg) >= minRatio) hi = mid else lo = mid
         }
         return fromHsl(h, s, hi)
-    }
-
-    /** Lower [fg]'s HSL lightness (keeping hue) until it reaches [minRatio] against [bg]. */
-    fun deepenForContrast(fg: Int, bg: Int, minRatio: Double): Int {
-        if (contrast(fg, bg) >= minRatio) return fg
-        val (h, s, l) = toHsl(fg)
-        var lo = 0f
-        var hi = l
-        repeat(14) {
-            val mid = (lo + hi) / 2
-            if (contrast(fromHsl(h, s, mid), bg) >= minRatio) lo = mid else hi = mid
-        }
-        return fromHsl(h, s, lo)
     }
 }

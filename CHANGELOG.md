@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.7.5] - 2026-11-28
+
+### Changed
+- Less memory and work for glass. The glass shapes of the lyric words were made ahead
+  even with glass off, where nothing on stage is drawn as glass since 2.7.3; they are
+  made only with glass on now. At most 64 are kept instead of 160, each a small bitmap -
+  the line on stage and the next, a few times over.
+- Dead code out: a text-measuring class nothing used since the parallel stage prep, two
+  colour helpers nothing called, and two Settings strings left from before the pages.
+
 ## [2.7.4] - 2026-11-28
 
 ### Fixed

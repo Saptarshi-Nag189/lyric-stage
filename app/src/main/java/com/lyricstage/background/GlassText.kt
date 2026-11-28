@@ -231,7 +231,8 @@ internal class GlassWords(private val field: LiquidGlassField) {
     }
 
     private companion object {
-        /** Masks kept: a few lines' worth, so the lines around the one sung stay ready. */
-        const val MAX_MASKS = 160
+        /** Masks kept: the line on stage and the next, two or three times over - each is a
+         *  bitmap, so more would only hold memory for lines long gone. */
+        const val MAX_MASKS = 64
     }
 }
