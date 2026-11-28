@@ -25,6 +25,7 @@ import com.lyricstage.media.NotificationAccess
 import com.lyricstage.ui.debug.LyricsListScreen
 import com.lyricstage.ui.debug.NowPlayingDebugScreen
 import com.lyricstage.ui.theme.LyricStageTheme
+import com.lyricstage.background.TiltLightEffect
 
 enum class Screen { STAGE, SETTINGS, ABOUT, LOOK, PLAYBACK, DATA, SPOTIFY, DEVELOPER, DEBUG_NOW_PLAYING, DEBUG_LYRICS }
 
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as LyricStageApp).container
     private val accessGranted = mutableStateOf(false)
     private val systemReduceMotion = mutableStateOf(false)
+    private val systemHighContrast = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LyricStageTheme {
                 val vm: StageViewModel = viewModel { StageViewModel(container) }
-                App(vm, accessGranted.value, systemReduceMotion.value)
+                App(vm, accessGranted.value, systemReduceMotion.value, systemHighContrast.value)
             }
         }
     }
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
         // the user may have just granted access in system settings
         refreshAccess()
         systemReduceMotion.value = container.settings.systemReducesMotion()
+        systemHighContrast.value = container.settings.systemHighContrast()
     }
 
     override fun onStop() {
@@ -91,39 +94,45 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(vm: StageViewModel, accessGranted: Boolean, systemReduceMotion: Boolean) {
+private fun App(vm: StageViewModel, accessGranted: Boolean, systemReduceMotion: Boolean, systemHighContrast: Boolean) {
+    // one switch and one slider make the lyrics and every screen glass together; the
+    // screens around the stage then sit on the stage's own background, dimmed. Battery
+    // saver and the phone's high-contrast text both turn the glass off
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val palette by vm.palette.collectAsStateWithLifecycle()
+    val np by vm.nowPlaying.collectAsStateWithLifecycle()
+    val glass = GlassStyle(settings.glassOn && !settings.batterySaver && !systemHighContrast, settings.frost)
+    val calm = settings.reduceMotion || systemReduceMotion
     // Without notification access no player can be seen and no lyrics would ever come, which
     // would look like a bug: show onboarding again. Also when the setting reads as on but
     // Android still refuses the sessions (the listener not connected yet after an update).
     val denied by vm.sessions.accessDenied.collectAsStateWithLifecycle()
-    if (!accessGranted || denied) {
-        OnboardingScreen()
-        return
-    }
     var screen by rememberSaveable { mutableStateOf(Screen.STAGE) }
-    BackHandler(enabled = screen != Screen.STAGE) {
+    val onboarding = !accessGranted || denied
+    BackHandler(enabled = !onboarding && screen != Screen.STAGE) {
         screen = if (screen == Screen.SETTINGS) Screen.STAGE else Screen.SETTINGS
     }
-    // one switch and one slider make the lyrics and every screen glass together; the
-    // screens around the stage then sit on the stage's own background, dimmed
-    val settings by vm.settings.collectAsStateWithLifecycle()
-    val palette by vm.palette.collectAsStateWithLifecycle()
-    val np by vm.nowPlaying.collectAsStateWithLifecycle()
-    val glass = GlassStyle(settings.glassOn && !settings.batterySaver, settings.frost)
+    // the light on the glass follows the phone's tilt, with glass on and motion allowed
+    TiltLightEffect(glass.on && !calm)
     CompositionLocalProvider(LocalGlass provides glass) {
-        Box(Modifier.fillMaxSize()) {
-            if (screen != Screen.STAGE) GlassBackdrop(settings, palette, np?.art, settings.reduceMotion || systemReduceMotion)
-            when (screen) {
-                Screen.STAGE -> StageScreen(vm, systemReduceMotion, onOpenSettings = { screen = Screen.SETTINGS })
-                Screen.SETTINGS -> SettingsScreen(vm, systemReduceMotion, onBack = { screen = Screen.STAGE }, onOpen = { screen = it })
-                Screen.LOOK -> LookPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS })
-                Screen.PLAYBACK -> PlaybackPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS })
-                Screen.DATA -> DataPage(vm, onBack = { screen = Screen.SETTINGS })
-                Screen.SPOTIFY -> SpotifyPage(vm, onBack = { screen = Screen.SETTINGS })
-                Screen.DEVELOPER -> DeveloperPage(vm, onBack = { screen = Screen.SETTINGS }, onOpen = { screen = it })
-                Screen.ABOUT -> AboutScreen(vm, onBack = { screen = Screen.SETTINGS })
-                Screen.DEBUG_NOW_PLAYING -> NowPlayingDebugScreen(vm, onBack = { screen = Screen.SETTINGS })
-                Screen.DEBUG_LYRICS -> LyricsListScreen(vm, onBack = { screen = Screen.SETTINGS })
+        if (onboarding) {
+            GlassBackdrop(settings, palette, null, calm) { OnboardingScreen() }
+        } else if (screen == Screen.STAGE) {
+            StageScreen(vm, systemReduceMotion, onOpenSettings = { screen = Screen.SETTINGS })
+        } else {
+            GlassBackdrop(settings, palette, np?.art, calm) {
+                when (screen) {
+                    Screen.STAGE -> Unit
+                    Screen.SETTINGS -> SettingsScreen(vm, systemReduceMotion, onBack = { screen = Screen.STAGE }, onOpen = { screen = it })
+                    Screen.LOOK -> LookPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS })
+                    Screen.PLAYBACK -> PlaybackPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS })
+                    Screen.DATA -> DataPage(vm, onBack = { screen = Screen.SETTINGS })
+                    Screen.SPOTIFY -> SpotifyPage(vm, onBack = { screen = Screen.SETTINGS })
+                    Screen.DEVELOPER -> DeveloperPage(vm, onBack = { screen = Screen.SETTINGS }, onOpen = { screen = it })
+                    Screen.ABOUT -> AboutScreen(vm, onBack = { screen = Screen.SETTINGS })
+                    Screen.DEBUG_NOW_PLAYING -> NowPlayingDebugScreen(vm, onBack = { screen = Screen.SETTINGS })
+                    Screen.DEBUG_LYRICS -> LyricsListScreen(vm, onBack = { screen = Screen.SETTINGS })
+                }
             }
         }
     }

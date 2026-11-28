@@ -12,6 +12,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
+import com.lyricstage.settings.BackgroundMode
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import android.os.Build
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -39,6 +45,7 @@ import com.lyricstage.background.BackgroundClock
 import com.lyricstage.background.LiquidGlassField
 import com.lyricstage.background.RippleEmitter
 import com.lyricstage.background.StageBackground
+import com.lyricstage.background.TiltLight
 import com.lyricstage.core.palette.StagePalette
 import com.lyricstage.core.stage.Ripple
 import com.lyricstage.settings.StageSettings
@@ -53,7 +60,14 @@ class GlassStyle(val on: Boolean, val frost: Float)
 val LocalGlass = compositionLocalOf { GlassStyle(false, 0f) }
 
 /** The liquid field of the stage and the stage's size, for glass that floats over it. */
-class StageGlass(val field: LiquidGlassField?, val size: IntSize, val frost: Float)
+class StageGlass(
+    val field: LiquidGlassField?,
+    val size: IntSize,
+    val frost: Float,
+    /** How dark the screen lays over the field (Settings dims it): glass cut from the field
+     *  takes the same dim, so it does not glow brighter than what is around it. */
+    val dim: Float = 0f,
+)
 
 val LocalStageGlass = compositionLocalOf<StageGlass?> { null }
 
@@ -67,7 +81,13 @@ val LocalStageGlass = compositionLocalOf<StageGlass?> { null }
 fun Modifier.glassSurface(shape: Shape, style: GlassStyle, bright: Float = 0f, tint: Color? = null): Modifier =
     clip(shape).drawWithContent {
         val o = shape.createOutline(size, layoutDirection, this)
-        val end = Offset(size.width, size.height)
+        // the light on the glass comes from TiltLight: the top left at rest, swinging as
+        // the phone tilts; the gradients run from the lit side to the far side
+        val l = TiltLight.direction.value
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val reach = size.maxDimension / 2f
+        val lit = c + l * reach
+        val end = c - l * reach
         if (tint != null) drawOutline(o, tint.copy(alpha = 0.82f))
         val a = 0.07f + 0.24f * bright + 0.10f * style.frost
         drawOutline(
@@ -77,7 +97,7 @@ fun Modifier.glassSurface(shape: Shape, style: GlassStyle, bright: Float = 0f, t
                 0.38f to Color.White.copy(alpha = a),
                 0.62f to Color.White.copy(alpha = a * 0.6f),
                 1f to Color.White.copy(alpha = (a * 1.5f).coerceAtMost(0.8f)),
-                start = Offset.Zero, end = end,
+                start = lit, end = end,
             ),
         )
         drawContent()
@@ -89,7 +109,7 @@ fun Modifier.glassSurface(shape: Shape, style: GlassStyle, bright: Float = 0f, t
                 0.3f to Color.White.copy(alpha = 0.20f),
                 0.7f to Color.White.copy(alpha = 0.10f),
                 1f to Color.White.copy(alpha = 0.42f),
-                start = Offset.Zero, end = end,
+                start = lit, end = end,
             ),
             style = Stroke(w),
         )
@@ -213,14 +233,20 @@ fun GlassSlider(
  * a separate dark app. Off, or on battery saver, it is the plain dark ground.
  */
 @Composable
-fun GlassBackdrop(settings: StageSettings, palette: StagePalette, art: Bitmap?, reduceMotion: Boolean) {
+fun GlassBackdrop(settings: StageSettings, palette: StagePalette, art: Bitmap?, reduceMotion: Boolean, content: @Composable () -> Unit) {
     val glass = LocalGlass.current
     if (!glass.on) {
-        Box(Modifier.fillMaxSize().background(Ui.Ground))
+        Box(Modifier.fillMaxSize().background(Ui.Ground)) { content() }
         return
     }
     val clock = remember { BackgroundClock() }
     val ripples = remember { RippleEmitter() }
+    // its own field, so the back button and the main buttons on these screens are real
+    // glass cut from the background behind them, like the controls on the stage
+    val field = remember(settings.background) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && settings.background == BackgroundMode.LIQUID) LiquidGlassField() else null
+    }
+    var size by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(Unit) {
         val rnd = Random(11)
         while (true) {
@@ -228,12 +254,19 @@ fun GlassBackdrop(settings: StageSettings, palette: StagePalette, art: Bitmap?, 
             delay(2200L + rnd.nextLong(1600L))
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
         StageBackground(
             settings.background, palette, art, ripples, clock, reduceMotion,
             animate = true, black = false, modifier = Modifier.fillMaxSize(),
             pools = settings.pools, rippleStrength = settings.rippleStrength,
+            field = field,
         )
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = BACKDROP_DIM)))
+        CompositionLocalProvider(LocalStageGlass provides StageGlass(field, size, glass.frost, BACKDROP_DIM)) {
+            content()
+        }
     }
 }
+
+/** How far the stage's background is dimmed behind Settings, About and onboarding. */
+private const val BACKDROP_DIM = 0.42f

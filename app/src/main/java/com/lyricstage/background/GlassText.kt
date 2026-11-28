@@ -40,6 +40,7 @@ uniform float uDisp;
 uniform float uFrost;
 uniform float uFrostR;
 uniform half4 uTint;
+uniform float2 uLight;
 
 float cover(float2 c) {
     return uMask.eval((c - uMaskOrigin) * uMaskScale).a;
@@ -83,7 +84,8 @@ half4 main(float2 c) {
     col = mix(col, uTint.rgb, uTint.a);
 
     // light from the top left on the bevel, a weaker one coming back from the far edge
-    float2 L = float2(-0.62, -0.78);
+    // the light from uLight: the top left at rest, swinging as the phone tilts
+    float2 L = uLight;
     float d = dot(n, L);
     float d1 = clamp(d, 0.0, 1.0);
     float d2 = clamp(-d, 0.0, 1.0);
@@ -228,6 +230,8 @@ internal class GlassWords(private val field: LiquidGlassField) {
         sh.setFloatUniform("uDisp", look.disp)
         sh.setFloatUniform("uFrost", frost.coerceIn(0f, 1f))
         sh.setFloatUniform("uFrostR", fontPx * 0.14f)
+        val l = TiltLight.direction.value
+        sh.setFloatUniform("uLight", l.x, l.y)
         if (tint != null) sh.setFloatUniform("uTint", tint.red, tint.green, tint.blue, 0.46f)
         else sh.setFloatUniform("uTint", 1f, 1f, 1f, 0f)
         return s.brush

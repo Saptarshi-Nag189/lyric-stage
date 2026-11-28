@@ -95,6 +95,11 @@ class SettingsStore(private val context: Context) {
     }
 
     /** True when the system animator duration scale is 0 (animations off). */
+    /** The phone's high-contrast text setting: glass gives way to solid surfaces then. */
+    fun systemHighContrast(): Boolean = runCatching {
+        SystemSettings.Secure.getInt(context.contentResolver, "high_text_contrast_enabled", 0) == 1
+    }.getOrDefault(false)
+
     fun systemReducesMotion(): Boolean =
         SystemSettings.Global.getFloat(context.contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 

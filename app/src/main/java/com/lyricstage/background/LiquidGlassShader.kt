@@ -31,6 +31,7 @@ uniform half3 uBase;
 uniform float4 uRip[8];
 uniform float uPools;
 uniform float uRipple;
+uniform float2 uLight;
 
 float hash(float2 p) {
     p = fract(p * float2(123.34, 456.21));
@@ -156,7 +157,8 @@ half4 main(float2 fragCoord) {
     // ripples' own slope is lit; the slow undulation of the slab is not, so nothing
     // glints on the field that a sung word or a beat did not put there
     float3 rn = normalize(float3(-ripSlope * 14.0, 1.0));
-    float3 L = normalize(float3(-0.45, -0.55, 0.7));
+    // the lamp follows the phone's tilt (uLight), like the rim light on the glass
+    float3 L = normalize(float3(uLight * 0.72, 0.7));
     float spec = pow(max(dot(reflect(-L, rn), float3(0.0, 0.0, 1.0)), 0.0), 40.0);
     col += half(spec * 0.32) * edge;
 

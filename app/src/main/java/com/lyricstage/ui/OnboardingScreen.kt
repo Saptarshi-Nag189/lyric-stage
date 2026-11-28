@@ -42,9 +42,11 @@ import com.lyricstage.ui.theme.Ui
 fun OnboardingScreen() {
     val context = LocalContext.current
     val accent = Ui.Default
-    Box(Modifier.fillMaxSize().background(Ui.Ground)) {
-        // a soft light in the corner, in the accent
-        Canvas(Modifier.fillMaxSize()) {
+    // with glass on it sits on the live background (GlassBackdrop) like Settings; without,
+    // the dark ground with a soft light in the corner, in the accent
+    val glassOn = LocalGlass.current.on
+    Box(Modifier.fillMaxSize().then(if (glassOn) Modifier else Modifier.background(Ui.Ground))) {
+        if (!glassOn) Canvas(Modifier.fillMaxSize()) {
             val c = Offset(size.width * 1.0f, size.height * 0.05f)
             val r = size.width * 0.9f
             drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent), c, r), r, c)

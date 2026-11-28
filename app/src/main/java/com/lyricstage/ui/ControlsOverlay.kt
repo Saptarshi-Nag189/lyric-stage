@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
@@ -52,7 +50,6 @@ import androidx.compose.ui.unit.sp
 import com.lyricstage.R
 import com.lyricstage.background.LiquidGlassField
 import com.lyricstage.core.clock.PlaybackClock
-import com.lyricstage.core.stage.TemplateId
 import com.lyricstage.media.NowPlaying
 import com.lyricstage.media.QueueState
 import com.lyricstage.settings.StageSettings
@@ -85,7 +82,6 @@ fun ControlsOverlay(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
-    onTemplate: (TemplateId?) -> Unit,
     onSettings: () -> Unit,
     onQueue: () -> Unit,
     onShuffle: (Boolean) -> Unit,
@@ -122,21 +118,12 @@ fun ControlsOverlay(
                     StageGlassButton(Glyph.QUEUE, stringResource(R.string.queue), field, stageSize, settings.frost) { onQueue(); onInteract() }
                 }
                 Spacer(Modifier.weight(1f))
-                StageGlassButton(Glyph.MORE, stringResource(R.string.settings), field, stageSize, settings.frost, onSettings)
-            }
-            Spacer(Modifier.height(14.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    ChoicePill(stringResource(R.string.template_auto), settings.template == null, accent, { onTemplate(null); onInteract() }, onStage = true)
-                }
-                items(TemplateId.entries) { id ->
-                    ChoicePill(id.label, settings.template == id, accent, { onTemplate(id); onInteract() }, onStage = true)
-                }
+                StageGlassButton(Glyph.MORE, stringResource(R.string.settings), field, stageSize, settings.frost, onClick = onSettings)
             }
         }
 
-        // the player: one clear pane of glass. The cover on the left; beside it the title
-        // and the artist, the seek line with its two times, and the five plain glyphs
+        // the player: one clear pane of glass. The cover on the left; beside it the title,
+        // the artist and the seek line with its two times; the transport below, card-wide
         GlassPanel(
             frost = settings.frost,
             corner = 34.dp,
@@ -151,10 +138,11 @@ fun ControlsOverlay(
                 .windowInsetsPadding(WindowInsets.mandatorySystemGestures)
                 .padding(start = 12.dp, end = 12.dp, bottom = 20.dp),
         ) {
-            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(104.dp).clip(RoundedCornerShape(22.dp)).background(accent), contentAlignment = Alignment.Center) {
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)).background(accent), contentAlignment = Alignment.Center) {
                     if (art != null) {
-                        Image(art, stringResource(R.string.artwork), contentScale = ContentScale.Crop, modifier = Modifier.size(104.dp))
+                        Image(art, stringResource(R.string.artwork), contentScale = ContentScale.Crop, modifier = Modifier.size(88.dp))
                     }
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -183,27 +171,39 @@ fun ControlsOverlay(
                     } else {
                         Spacer(Modifier.height(10.dp))
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        val sideTint = Ui.Text.copy(alpha = 0.85f)
-                        GlyphButton(
-                            Glyph.SHUFFLE,
-                            stringResource(if (shuffleOn) R.string.shuffle_on else R.string.shuffle_off),
-                            44, if (shuffleOn) accent else sideTint,
-                        ) { onShuffle(!shuffleOn); onInteract() }
-                        TransportButton(Transport.PREVIOUS, stringResource(R.string.previous), 48, Color.Transparent, Ui.Text) { onPrevious(); onInteract() }
-                        TransportButton(
-                            if (nowPlaying.isPlaying) Transport.PAUSE else Transport.PLAY,
-                            stringResource(if (nowPlaying.isPlaying) R.string.pause else R.string.play),
-                            52, Color.Transparent, Ui.Text,
-                        ) { onPlayPause(); onInteract() }
-                        TransportButton(Transport.NEXT, stringResource(R.string.next), 48, Color.Transparent, Ui.Text) { onNext(); onInteract() }
-                        GlyphButton(
-                            if (repeatMode == 1) Glyph.REPEAT_ONE else Glyph.REPEAT,
-                            stringResource(when (repeatMode) { 1 -> R.string.repeat_one; 2 -> R.string.repeat_all; else -> R.string.repeat_off }),
-                            44, if (repeatMode != 0) accent else sideTint,
-                        ) { onRepeat(if (repeatMode == 0) 2 else if (repeatMode == 2) 1 else 0); onInteract() }
-                    }
                 }
+            }
+            // the transport, the width of the card: previous, play and next lead; play sits
+            // in a brighter disc of glass, shuffle and repeat stay quieter at the sides
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                val sideTint = Ui.Text.copy(alpha = 0.65f)
+                GlyphButton(
+                    Glyph.SHUFFLE,
+                    stringResource(if (shuffleOn) R.string.shuffle_on else R.string.shuffle_off),
+                    48, if (shuffleOn) accent else sideTint,
+                ) { onShuffle(!shuffleOn); onInteract() }
+                TransportButton(Transport.PREVIOUS, stringResource(R.string.previous), 52, Color.Transparent, Ui.Text) { onPrevious(); onInteract() }
+                val glass = LocalGlass.current
+                Box(
+                    Modifier
+                        .size(60.dp)
+                        .then(if (glass.on) Modifier.glassSurface(CircleShape, glass, bright = 0.6f) else Modifier.clip(CircleShape).background(Ui.Text.copy(alpha = 0.14f)))
+                        .clickable(role = Role.Button) { onPlayPause(); onInteract() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TransportIcon(
+                        if (nowPlaying.isPlaying) Transport.PAUSE else Transport.PLAY,
+                        stringResource(if (nowPlaying.isPlaying) R.string.pause else R.string.play),
+                        Ui.Text, 32,
+                    )
+                }
+                TransportButton(Transport.NEXT, stringResource(R.string.next), 52, Color.Transparent, Ui.Text) { onNext(); onInteract() }
+                GlyphButton(
+                    if (repeatMode == 1) Glyph.REPEAT_ONE else Glyph.REPEAT,
+                    stringResource(when (repeatMode) { 1 -> R.string.repeat_one; 2 -> R.string.repeat_all; else -> R.string.repeat_off }),
+                    48, if (repeatMode != 0) accent else sideTint,
+                ) { onRepeat(if (repeatMode == 0) 2 else if (repeatMode == 2) 1 else 0); onInteract() }
+            }
             }
         }
     }
@@ -211,7 +211,16 @@ fun ControlsOverlay(
 
 /** A round glass button over the stage: the field behind it, bent at its rim. */
 @Composable
-fun StageGlassButton(glyph: Glyph, description: String, field: LiquidGlassField?, stageSize: IntSize, frost: Float, onClick: () -> Unit) {
+fun StageGlassButton(
+    glyph: Glyph,
+    description: String,
+    field: LiquidGlassField?,
+    stageSize: IntSize,
+    frost: Float,
+    modifier: Modifier = Modifier,
+    dim: Float = 0f,
+    onClick: () -> Unit,
+) {
     GlassPanel(
         frost = frost,
         corner = 24.dp,
@@ -220,8 +229,9 @@ fun StageGlassButton(glyph: Glyph, description: String, field: LiquidGlassField?
         fallback = Color.Black.copy(alpha = 0.35f),
         edge = 12.dp,
         bend = 14.dp,
+        dim = 0.05f + dim,
         lift = 0.10f,
-        modifier = Modifier.size(48.dp),
+        modifier = modifier.size(48.dp),
     ) {
         Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
             DrawnIcon(glyph, description, Ui.Text, 22)

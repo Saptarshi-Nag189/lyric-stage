@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.8.1] - 2026-11-28
+
+### Added
+- The light on the glass follows the phone. Tilt it and the bright rim on the player, the
+  buttons and the lyric letters swings round, and the glints on the ripples move with it,
+  the way Apple's glass catches the room. It runs only with glass on, battery saver off
+  and reduce motion off, only while the app is in front, and only redraws when the phone
+  really moves.
+
+### Changed
+- The controls carry less. The layout pills are off the stage (the layout lock is at the
+  top of Settings › Look); the top holds the queue and Settings buttons only.
+- The player card is laid out in two rows: the cover, song, artist and seek line, then
+  the transport the full width of the card. Play sits in a brighter disc of glass;
+  shuffle and repeat are quieter and 48dp, the size a thumb needs.
+- The controls stay up for five seconds instead of three.
+- Settings, About and onboarding share one look: the back button and the main buttons are
+  real glass cut from the background behind them, section headers are in title case, the
+  Bluetooth delay slider has the glass knob, and onboarding sits on the live background.
+- With the phone's high-contrast text turned on, glass turns off everywhere, for people who
+  need solid surfaces to read. Hint text on glass is brighter.
+
 ## [2.8.0] - 2026-11-28
 
 ### Changed

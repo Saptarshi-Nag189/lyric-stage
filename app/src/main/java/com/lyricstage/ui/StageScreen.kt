@@ -202,7 +202,9 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
     var stageSize by remember { mutableStateOf(IntSize.Zero) }
 
     ImmersiveStage(keepOn = keepAwake)
-    val stageGlass = StageGlass(if (settings.glassOn && !saver) liquidField else null, stageSize, settings.frost)
+    // glass is off in battery saver and with the phone's high-contrast text (LocalGlass)
+    val glassOn = LocalGlass.current.on
+    val stageGlass = StageGlass(if (glassOn) liquidField else null, stageSize, settings.frost)
     CompositionLocalProvider(LocalStageGlass provides stageGlass) {
     Box(
         Modifier
@@ -266,7 +268,7 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
                         pool = settings.autoPool,
                         fontScale = settings.fontScale,
                         lyricFont = settings.lyricFont,
-                        glass = settings.glassAmount,
+                        glass = if (glassOn) 1f else 0f,
                         frost = settings.frost,
                         highlightIntensity = settings.highlightIntensity,
                         reduceMotion = reduceMotion || saver,
@@ -327,7 +329,7 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
                     settings = settings,
                     accent = accent,
                     queue = queue,
-                    field = if (settings.glassOn && !saver) liquidField else null,
+                    field = if (glassOn) liquidField else null,
                     stageSize = stageSize,
                     shuffleOn = shuffleOn,
                     repeatMode = repeatMode,
@@ -336,7 +338,6 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
                     onPrevious = { vm.sessions.previous() },
                     onNext = { vm.sessions.next() },
                     onSeek = { vm.sessions.seekTo(it) },
-                    onTemplate = { vm.setTemplate(it) },
                     onSettings = onOpenSettings,
                     onQueue = { queueOpen = !queueOpen },
                     onShuffle = { on -> shuffleOn = on; vm.setShuffle(on) },
@@ -358,7 +359,7 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
                 QueuePanel(
                     queue = q,
                     accent = accent,
-                    field = if (settings.glassOn && !saver) liquidField else null,
+                    field = if (glassOn) liquidField else null,
                     stageSize = stageSize,
                     frost = settings.frost,
                     onSkip = {
@@ -376,7 +377,7 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
 /** A status pop-up: its text, an icon, and whether it offers Import. */
 private data class StatePill(val text: Int, val glyph: Glyph? = null, val import: Boolean = false, val timed: Boolean = false)
 
-private const val CONTROLS_MS = 3_000L
+private const val CONTROLS_MS = 5_000L
 private const val CLOCK_CHECK_MS = 5_000L
 private const val INFO_PILL_MS = 3_500L
 private const val TIMED_PILL_MS = 5_000L

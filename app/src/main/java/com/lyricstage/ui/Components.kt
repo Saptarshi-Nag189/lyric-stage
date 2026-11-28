@@ -55,15 +55,14 @@ fun UiCard(modifier: Modifier = Modifier, padding: Int = 16, content: @Composabl
     )
 }
 
-/** Small capitals heading above a card. */
+/** Heading above a card, in title case as Apple's lists now write them. */
 @Composable
 fun SectionHeader(text: String) {
     Text(
-        text.uppercase(),
-        color = Ui.Muted,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
+        text,
+        color = if (LocalGlass.current.on) Ui.Text.copy(alpha = 0.75f) else Ui.Muted,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 10.dp),
     )
 }
@@ -87,6 +86,33 @@ fun PillButton(
         PillStyle.OUTLINE -> Color.Transparent to Ui.Text
     }
     val glass = LocalGlass.current
+    val stage = LocalStageGlass.current
+    if (glass.on && style == PillStyle.PRIMARY && stage?.field != null) {
+        // the main action over a live field: real glass, the accent laid into it
+        Box(
+            modifier
+                .heightIn(min = height.dp)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        ) {
+            GlassPanel(
+                frost = glass.frost,
+                corner = 999.dp,
+                stageSize = stage.size,
+                field = stage.field,
+                fallback = bg,
+                edge = 12.dp,
+                bend = 16.dp,
+                dim = 0.05f + stage.dim,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(Modifier.matchParentSize().background(bg.copy(alpha = 0.55f)))
+            Box(Modifier.align(Alignment.Center).heightIn(min = height.dp).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                Text(text, color = if (enabled) fg else fg.copy(alpha = 0.4f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+        return
+    }
     val surface = when {
         style == PillStyle.OUTLINE -> Modifier.clip(CircleShape).border(BorderStroke(1.dp, if (glass.on) Color.White.copy(alpha = 0.28f) else Ui.Line), CircleShape)
         glass.on && style == PillStyle.PRIMARY -> Modifier.glassSurface(CircleShape, glass, bright = 0.25f, tint = bg)
@@ -188,7 +214,7 @@ fun ToggleRow(
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, color = if (enabled) Ui.Text else Ui.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            if (hint != null) Text(hint, color = Ui.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            if (hint != null) Text(hint, color = if (LocalGlass.current.on) Ui.Text.copy(alpha = 0.75f) else Ui.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
         }
         SwitchTrack(checked, accent, enabled)
     }
@@ -252,6 +278,12 @@ fun Tag(text: String) {
 @Composable
 fun CircleIconButton(glyph: Glyph, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, background: Color = Ui.Card) {
     val glass = LocalGlass.current
+    // over a live field (the stage, or Settings on its dimmed background) it is real glass
+    val stage = LocalStageGlass.current
+    if (glass.on && stage?.field != null) {
+        StageGlassButton(glyph, description, stage.field, stage.size, glass.frost, modifier, stage.dim, onClick)
+        return
+    }
     Box(
         modifier.size(48.dp)
             .then(if (glass.on) Modifier.glassSurface(CircleShape, glass, bright = 0.15f) else Modifier.clip(CircleShape).background(background))

@@ -28,6 +28,7 @@ import com.lyricstage.background.LIQUID_GLASS_AGSL
 import com.lyricstage.background.LiquidGlassField
 import com.lyricstage.background.PANEL_BEND_AGSL
 import com.lyricstage.background.PANEL_LIGHT_AGSL
+import com.lyricstage.background.TiltLight
 import com.lyricstage.ui.theme.Ui
 
 /**
@@ -147,6 +148,9 @@ private fun GlassFieldPanel(
                 s.setFloatUniform("uDim", dim)
                 s.setFloatUniform("uLift", lift)
                 s.setFloatUniform("uSpec", 1.15f)
+                // read in the draw, so a tilt redraws this light pass and nothing else
+                val l = TiltLight.direction.value
+                s.setFloatUniform("uLight", l.x, l.y)
                 drawRect(shaders.lightBrush)
             }
         }

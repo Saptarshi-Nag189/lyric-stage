@@ -118,6 +118,7 @@ uniform float uFrost;
 uniform float uDim;
 uniform float uLift;
 uniform float uSpec;
+uniform float2 uLight;
 
 float sdBox(float2 p, float2 hs, float r) {
     float2 q = abs(p) - hs + float2(r);
@@ -135,7 +136,8 @@ half4 main(float2 fragCoord) {
         sdBox(p + float2(1.0, 0.0), hs, uRadius) - sdBox(p - float2(1.0, 0.0), hs, uRadius),
         sdBox(p + float2(0.0, 1.0), hs, uRadius) - sdBox(p - float2(0.0, 1.0), hs, uRadius));
     float2 n = length(g) > 0.0001 ? normalize(g) : float2(0.0, -1.0);
-    float d = dot(n, float2(-0.62, -0.78));
+    // the light comes from uLight: the top left at rest, swinging as the phone tilts
+    float d = dot(n, uLight);
     float d1 = clamp(d, 0.0, 1.0);
     float d2 = clamp(-d, 0.0, 1.0);
     // a hairline exactly at the edge, as a glass border reads
@@ -204,6 +206,9 @@ class LiquidGlassField {
         setBoth("uRip", rip)
         setBoth("uPools", pools)
         setBoth("uRipple", strength)
+        val l = TiltLight.direction.value
+        shader.setFloatUniform("uLight", l.x, l.y)
+        backdrop.setFloatUniform("uLight", l.x, l.y)
         frameTick.longValue += 1
     }
 
@@ -221,6 +226,8 @@ class LiquidGlassField {
         s.setFloatUniform("uRip", rip)
         s.setFloatUniform("uPools", pools)
         s.setFloatUniform("uRipple", strength)
+        val l = TiltLight.direction.value
+        s.setFloatUniform("uLight", l.x, l.y)
         s.setFloatUniform("uRes", stageW, stageH)
         s.setFloatUniform("uOrigin", originX, originY)
     }

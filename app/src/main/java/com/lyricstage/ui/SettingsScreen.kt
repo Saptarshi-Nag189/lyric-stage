@@ -360,15 +360,12 @@ fun PlaybackPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> 
         UiCard {
             Column(Modifier.padding(top = 6.dp, bottom = 6.dp)) {
                 LabelValue(stringResource(R.string.settings_bt_delay), stringResource(R.string.bt_delay_value, s.bluetoothDelayMs))
-                Slider(
+                GlassSlider(
                     s.bluetoothDelayMs.toFloat(),
                     onValueChange = { v -> vm.updateSettings { it.copy(bluetoothDelayMs = (v / 25f).roundToInt() * 25) } },
+                    accent = accent,
                     valueRange = 0f..500f,
                     steps = 19,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Ui.Text, activeTrackColor = accent, inactiveTrackColor = Ui.Track,
-                        activeTickColor = Ui.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Ui.Muted.copy(alpha = 0.4f),
-                    ),
                 )
             }
         }
