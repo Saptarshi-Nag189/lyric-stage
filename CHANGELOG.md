@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.8.0] - 2026-11-28
+
+### Changed
+- The glass is tuned against what the community has built in the year since Apple
+  shipped Liquid Glass: Kyant's AndroidLiquidGlass (the most used Compose library),
+  PrismalAGSL, Lumen Glass, LiquidLens and the WebGL rebuilds. They agree on a few things,
+  and the app now does them too:
+  - The bevel's cross-section is a quarter circle. The bend is 1 - sqrt(1 - e^2): all of
+    it at the very edge, gone a short way in. The rim lenses hard and the middle of a
+    pane, or the face of a letter, shows the background exactly. Before, the bend fell off
+    evenly across the bevel, which read softer, closer to a highlight than to glass.
+  - The edge direction comes from a rounder shape than the pane, so corners bend in one
+    smooth sweep instead of splitting along their diagonal, and it leans a little toward
+    the centre, so a pane reads as a lens with depth rather than a frame.
+  - The colours split most at the corners, where real glass curves both ways.
+  - Glass carries more colour than what is behind it (vibrancy): saturation 1.4 on the
+    panels and 1.3 in the letters, up from about 1.15.
+  - The bevels are wider to match the sharper profile: the player card, the round buttons,
+    the status pills and the sung lyric words all bend a little further.
+
 ## [2.7.5] - 2026-11-28
 
 ### Changed

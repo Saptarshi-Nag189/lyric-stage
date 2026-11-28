@@ -68,23 +68,37 @@ half4 main(float2 fragCoord) {
     float2 p = fragCoord - hs;
     float inside = max(-sdBox(p, hs, uRadius), 0.0);
     float e = 1.0 - clamp(inside / uEdge, 0.0, 1.0);
-    float rim = e * e;
+    // the bevel's cross-section is a quarter circle, the profile the best community
+    // implementations settled on: the displacement is 1 - sqrt(1 - e^2), all of it at
+    // the very edge and gone a short way in, so the rim lenses hard and the middle of
+    // the pane stays perfectly clear - a smoothstep or a square bulge reads as a soft
+    // highlight, not as glass
+    float bendAmt = 1.0 - sqrt(max(0.0, 1.0 - e * e));
     half3 col;
-    if (rim > 0.002) {
-        // which way is out, from the distance field itself
+    if (bendAmt > 0.002) {
+        // which way is out: the normal of a rounder box than the pane, so the corners
+        // bend smoothly instead of splitting along their diagonal, tipped a little toward
+        // the centre so the pane reads as a lens with depth rather than a frame
+        float r2 = min(uRadius * 1.5, min(hs.x, hs.y));
         float2 g = float2(
-            sdBox(p + float2(1.0, 0.0), hs, uRadius) - sdBox(p - float2(1.0, 0.0), hs, uRadius),
-            sdBox(p + float2(0.0, 1.0), hs, uRadius) - sdBox(p - float2(0.0, 1.0), hs, uRadius));
+            sdBox(p + float2(1.0, 0.0), hs, r2) - sdBox(p - float2(1.0, 0.0), hs, r2),
+            sdBox(p + float2(0.0, 1.0), hs, r2) - sdBox(p - float2(0.0, 1.0), hs, r2));
         float2 n = length(g) > 0.0001 ? normalize(g) : float2(0.0, -1.0);
-        float2 off = n * (rim * uBend);
-        col.r = uField.eval(fragCoord + off * (1.0 - uDisp)).r;
+        float2 radial = length(p) > 0.0001 ? p / length(p) : float2(0.0);
+        n = normalize(n + 0.25 * radial);
+        float2 off = n * (bendAmt * uBend);
+        // the colours split most at the corners, where the glass curves both ways
+        float disp = uDisp * (0.45 + 0.55 * abs(p.x * p.y) / max(hs.x * hs.y, 1.0));
+        col.r = uField.eval(fragCoord + off * (1.0 - disp)).r;
         col.g = uField.eval(fragCoord + off).g;
-        col.b = uField.eval(fragCoord + off * (1.0 + uDisp)).b;
+        col.b = uField.eval(fragCoord + off * (1.0 + disp)).b;
     } else {
         col = uField.eval(fragCoord).rgb;
     }
+    // vibrancy: glass carries more colour than what is behind it, the way Apple's
+    // material and the common libraries (saturation around 1.4 to 1.8) both read
     half lum = dot(col, half3(0.299, 0.587, 0.114));
-    col = mix(half3(lum), col, 1.15);
+    col = mix(half3(lum), col, 1.4);
     return half4(clamp(col, half3(0.0), half3(1.0)), 1.0);
 }
 """

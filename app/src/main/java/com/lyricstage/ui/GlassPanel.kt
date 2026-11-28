@@ -50,8 +50,8 @@ fun GlassPanel(
     /** Null: no liquid field to look through, so the plain shape. */
     field: LiquidGlassField? = null,
     fallback: Color = Ui.Card.copy(alpha = 0.86f),
-    edge: Dp = 9.dp,
-    bend: Dp = 24.dp,
+    edge: Dp = 14.dp,
+    bend: Dp = 28.dp,
     /** A fixed dim and lift of the pane, before frost adds its own. */
     dim: Float = 0.05f,
     lift: Float = 0.06f,

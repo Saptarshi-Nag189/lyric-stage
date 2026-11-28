@@ -71,8 +71,8 @@ fun StagePill(
         stageSize = stage?.size ?: IntSize.Zero,
         field = stage?.field,
         fallback = Ui.Scrim,
-        edge = 7.dp,
-        bend = 10.dp,
+        edge = 11.dp,
+        bend = 13.dp,
         dim = 0.12f,
         modifier = modifier
             .windowInsetsPadding(WindowInsets.mandatorySystemGestures)

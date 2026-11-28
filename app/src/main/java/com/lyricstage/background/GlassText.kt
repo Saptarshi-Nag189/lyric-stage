@@ -55,9 +55,12 @@ half4 main(float2 c) {
     float e = 1.0 - depth;
     float rim = e * e;
     float thin = rim * rim * rim * e;
+    // quarter-circle bevel: the bend sits at the very edge of each letter and is gone a
+    // short way in, so the letter's face shows the field as it is and its outline lenses
+    float bendAmt = 1.0 - sqrt(max(0.0, 1.0 - e * e));
 
     // the bevel bends the field; each colour a little differently
-    float2 off = n * (rim * uBend);
+    float2 off = n * (bendAmt * uBend);
     half3 col;
     col.r = uField.eval(c + off * (1.0 - uDisp)).r;
     col.g = uField.eval(c + off).g;
@@ -75,7 +78,7 @@ half4 main(float2 c) {
 
     // glass deepens the colour it shows a little, and lifts it off the background
     half lum = dot(col, half3(0.299, 0.587, 0.114));
-    col = mix(half3(lum), col, 1.18);
+    col = mix(half3(lum), col, 1.3);
     col = col + half(uLift) * (half3(1.0) - col);
     col = mix(col, uTint.rgb, uTint.a);
 
@@ -102,7 +105,7 @@ class GlassLook(
 
 object GlassLooks {
     /** A sung word: full, clear glass. */
-    val SUNG = GlassLook(bend = 0.36f, lift = 0.17f, spec = 1.15f, disp = 0.20f)
+    val SUNG = GlassLook(bend = 0.46f, lift = 0.17f, spec = 1.15f, disp = 0.20f)
     /** A word not sung yet: a thinner, fainter glass. */
     val WAITING = GlassLook(bend = 0.08f, lift = 0.05f, spec = 0.55f, disp = 0.12f)
 }

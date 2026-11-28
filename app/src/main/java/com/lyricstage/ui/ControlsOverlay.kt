@@ -142,8 +142,8 @@ fun ControlsOverlay(
             corner = 34.dp,
             stageSize = stageSize,
             field = field,
-            edge = 10.dp,
-            bend = 26.dp,
+            edge = 18.dp,
+            bend = 32.dp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .then(column)
@@ -218,8 +218,8 @@ fun StageGlassButton(glyph: Glyph, description: String, field: LiquidGlassField?
         stageSize = stageSize,
         field = field,
         fallback = Color.Black.copy(alpha = 0.35f),
-        edge = 7.dp,
-        bend = 10.dp,
+        edge = 12.dp,
+        bend = 14.dp,
         lift = 0.10f,
         modifier = Modifier.size(48.dp),
     ) {
