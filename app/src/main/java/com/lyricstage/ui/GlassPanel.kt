@@ -13,18 +13,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.lyricstage.background.LIQUID_GLASS_AGSL
 import com.lyricstage.background.LiquidGlassField
 import com.lyricstage.background.PANEL_BEND_AGSL
 import com.lyricstage.background.PANEL_LIGHT_AGSL
@@ -68,10 +72,8 @@ fun GlassPanel(
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class PanelShaders {
-    val liquid = android.graphics.RuntimeShader(LIQUID_GLASS_AGSL)
     val bend = android.graphics.RuntimeShader(PANEL_BEND_AGSL)
     val light = android.graphics.RuntimeShader(PANEL_LIGHT_AGSL)
-    val bendBrush = ShaderBrush(bend)
     val lightBrush = ShaderBrush(light)
 }
 
@@ -118,23 +120,46 @@ private fun GlassFieldPanel(
                 pos = Offset(p.x, p.y)
             },
     ) {
-        // what is seen through the glass. Frost is the only blur: at zero the pane is
-        // clear, showing the field behind it as it is
-        Canvas(Modifier.matchParentSize().then(if (f > 0.02f) Modifier.blur(22.dp * f) else Modifier)) {
+        // what is seen through the glass: the background's own cached layer, drawn a margin
+        // larger than the panel so the bent rim never samples past it, then bent by the
+        // bend shader as a render effect - texture reads, not the field shader again.
+        // Frost is the only blur: at zero the pane is clear, the field behind it as it is
+        val marginPx = bendPx + with(density) { 2.dp.toPx() }
+        val margin = marginPx.toInt()
+        Canvas(
+            Modifier
+                .matchParentSize()
+                .layout { measurable, constraints ->
+                    val w = constraints.maxWidth + 2 * margin
+                    val h = constraints.maxHeight + 2 * margin
+                    val placeable = measurable.measure(Constraints.fixed(w, h))
+                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-margin, -margin) }
+                }
+                .graphicsLayer {
+                    val s = shaders.bend
+                    s.setFloatUniform("uRes", size.width, size.height)
+                    s.setFloatUniform("uMargin", margin.toFloat())
+                    val inner = minOf(size.width, size.height) / 2f - margin
+                    s.setFloatUniform("uRadius", minOf(radiusPx, inner).coerceAtLeast(0f))
+                    s.setFloatUniform("uEdge", minOf(edgePx, inner).coerceAtLeast(1f))
+                    s.setFloatUniform("uBend", bendPx)
+                    s.setFloatUniform("uDisp", 0.26f)
+                    val bendFx = android.graphics.RenderEffect.createRuntimeShaderEffect(s, "uContent")
+                    val blurPx = 22.dp.toPx() * f
+                    renderEffect = (
+                        if (f > 0.02f) android.graphics.RenderEffect.createChainEffect(
+                            android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP),
+                            bendFx,
+                        ) else bendFx
+                        ).asComposeRenderEffect()
+                },
+        ) {
             // move with the field behind, hold still when it does; nothing to show
             // before the field has ever been drawn
             field.frameTick.longValue
-            if (field.ready) {
-                field.syncPanel(shaders.liquid, pos.x, pos.y, stageSize.width.toFloat(), stageSize.height.toFloat())
-                val s = shaders.bend
-                // set again each frame: the field's own uniforms have moved since the last
-                s.setInputShader("uField", shaders.liquid)
-                s.setFloatUniform("uRes", size.width, size.height)
-                s.setFloatUniform("uRadius", minOf(radiusPx, size.minDimension / 2f))
-                s.setFloatUniform("uEdge", minOf(edgePx, size.minDimension / 2f))
-                s.setFloatUniform("uBend", bendPx)
-                s.setFloatUniform("uDisp", 0.26f)
-                drawRect(shaders.bendBrush)
+            val layer = field.backdropLayer
+            if (field.ready && layer != null) {
+                translate(margin - pos.x, margin - pos.y) { drawLayer(layer) }
             }
         }
         // the light on the glass itself, sharp over whatever the frost has done below

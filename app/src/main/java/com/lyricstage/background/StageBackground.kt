@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
@@ -127,7 +131,22 @@ private fun LiquidGlass(
     val time = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animate) { animateTime(time, clock, animate) }
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().onSizeChanged { full = it }) {
+    // recorded, so the glass panels can draw this same low-resolution layer behind them
+    // rather than run the field shader again at full resolution
+    val captured = rememberGraphicsLayer()
+    DisposableEffect(f, captured) {
+        f.backdropLayer = captured
+        onDispose { if (f.backdropLayer === captured) f.backdropLayer = null }
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { full = it }
+            .drawWithContent {
+                captured.record { this@drawWithContent.drawContent() }
+                drawLayer(captured)
+            },
+    ) {
         if (full.width == 0) return@Box
         val w = (full.width / SCALE).coerceAtLeast(2)
         val h = (full.height / SCALE).coerceAtLeast(2)

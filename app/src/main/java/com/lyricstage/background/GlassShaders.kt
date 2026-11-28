@@ -44,15 +44,17 @@ class LiquidGlassBody(field: LiquidGlassField) : StageGlassField {
 
 /**
  * A glass panel - the player card, the queue, a button, a pill - over the liquid field,
- * in two passes. This one is what is seen through the glass: the field behind the panel
- * ([uField], aligned by [LiquidGlassField.syncPanel]), bent where the panel's edge is a
+ * in two passes. This one is what is seen through the glass: the background behind the
+ * panel, as the cached texture the background already rendered ([uContent], drawn from
+ * [LiquidGlassField.backdropLayer]), bent where the panel's edge is a
  * bevel. The bevel pulls the field in from outside the panel, each colour a little
  * differently, the way a thick glass edge lenses and splits what crosses it; the middle
  * of the pane shows the field as it is. Frost is a blur laid over this pass.
  */
 internal const val PANEL_BEND_AGSL = """
-uniform shader uField;
+uniform shader uContent;
 uniform float2 uRes;
+uniform float uMargin;
 uniform float uRadius;
 uniform float uEdge;
 uniform float uBend;
@@ -64,18 +66,19 @@ float sdBox(float2 p, float2 hs, float r) {
 }
 
 half4 main(float2 fragCoord) {
-    float2 hs = uRes * 0.5;
-    float2 p = fragCoord - hs;
+    // the layer is the background behind the panel, drawn uMargin larger on every side
+    // so the rim's bent samples stay inside it; the panel itself is the rectangle inset
+    float2 hs = (uRes - float2(2.0 * uMargin)) * 0.5;
+    float2 p = fragCoord - float2(uMargin) - hs;
     float inside = max(-sdBox(p, hs, uRadius), 0.0);
     float e = 1.0 - clamp(inside / uEdge, 0.0, 1.0);
     // the bevel's cross-section is a quarter circle, the profile the best community
     // implementations settled on: the displacement is 1 - sqrt(1 - e^2), all of it at
     // the very edge and gone a short way in, so the rim lenses hard and the middle of
-    // the pane stays perfectly clear - a smoothstep or a square bulge reads as a soft
-    // highlight, not as glass
+    // the pane stays perfectly clear
     float bendAmt = 1.0 - sqrt(max(0.0, 1.0 - e * e));
     half3 col;
-    if (bendAmt > 0.002) {
+    if (bendAmt * uBend > 0.5) {
         // which way is out: the normal of a rounder box than the pane, so the corners
         // bend smoothly instead of splitting along their diagonal, tipped a little toward
         // the centre so the pane reads as a lens with depth rather than a frame
@@ -89,14 +92,13 @@ half4 main(float2 fragCoord) {
         float2 off = n * (bendAmt * uBend);
         // the colours split most at the corners, where the glass curves both ways
         float disp = uDisp * (0.45 + 0.55 * abs(p.x * p.y) / max(hs.x * hs.y, 1.0));
-        col.r = uField.eval(fragCoord + off * (1.0 - disp)).r;
-        col.g = uField.eval(fragCoord + off).g;
-        col.b = uField.eval(fragCoord + off * (1.0 + disp)).b;
+        col.r = uContent.eval(fragCoord + off * (1.0 - disp)).r;
+        col.g = uContent.eval(fragCoord + off).g;
+        col.b = uContent.eval(fragCoord + off * (1.0 + disp)).b;
     } else {
-        col = uField.eval(fragCoord).rgb;
+        col = uContent.eval(fragCoord).rgb;
     }
-    // vibrancy: glass carries more colour than what is behind it, the way Apple's
-    // material and the common libraries (saturation around 1.4 to 1.8) both read
+    // vibrancy: glass carries more colour than what is behind it
     half lum = dot(col, half3(0.299, 0.587, 0.114));
     col = mix(half3(lum), col, 1.4);
     return half4(clamp(col, half3(0.0), half3(1.0)), 1.0);
@@ -168,6 +170,14 @@ class LiquidGlassField {
     /** The same field at full resolution, painted through as the glass lyrics' body. */
     val backdrop = android.graphics.RuntimeShader(LIQUID_GLASS_AGSL)
 
+    /**
+     * The background as the stage last drew it - its low-resolution offscreen layer,
+     * recorded by [StageBackground]. Panels draw this instead of running the field shader
+     * again: the layer is rendered once a frame, and drawing it again only composites that
+     * texture, where evaluating the shader per panel pixel was what made panels lag.
+     */
+    var backdropLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null
+
     /** Bumped on every sync, so panels redraw while the field moves and hold while it rests. */
     val frameTick = androidx.compose.runtime.mutableLongStateOf(0L)
 
@@ -210,26 +220,6 @@ class LiquidGlassField {
         shader.setFloatUniform("uLight", l.x, l.y)
         backdrop.setFloatUniform("uLight", l.x, l.y)
         frameTick.longValue += 1
-    }
-
-    /**
-     * Points [s] — a panel's own copy of the field — at the rectangle of the stage behind
-     * the panel: [origin] is the panel's top-left in stage pixels, and the field's
-     * resolution is the stage's, so what the panel shows is exactly what is behind it.
-     * Does nothing before the first [sync]: an unsynced field has no resolution yet.
-     */
-    fun syncPanel(s: android.graphics.RuntimeShader, originX: Float, originY: Float, stageW: Float, stageH: Float) {
-        if (!ready) return
-        val p = palette ?: return
-        apply(s, p)
-        s.setFloatUniform("uTime", time)
-        s.setFloatUniform("uRip", rip)
-        s.setFloatUniform("uPools", pools)
-        s.setFloatUniform("uRipple", strength)
-        val l = TiltLight.direction.value
-        s.setFloatUniform("uLight", l.x, l.y)
-        s.setFloatUniform("uRes", stageW, stageH)
-        s.setFloatUniform("uOrigin", originX, originY)
     }
 
     /**

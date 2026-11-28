@@ -60,20 +60,25 @@ half4 main(float2 c) {
     // short way in, so the letter's face shows the field as it is and its outline lenses
     float bendAmt = 1.0 - sqrt(max(0.0, 1.0 - e * e));
 
-    // the bevel bends the field; each colour a little differently
+    // the bevel bends the field; each colour a little differently. Every eval here runs
+    // the whole field shader, so the letter's face - where the bend is under a pixel -
+    // takes one, and only the rim band pays for the split colours
     float2 off = n * (bendAmt * uBend);
     half3 col;
-    col.r = uField.eval(c + off * (1.0 - uDisp)).r;
-    col.g = uField.eval(c + off).g;
-    col.b = uField.eval(c + off * (1.0 + uDisp)).b;
+    if (bendAmt * uBend > 0.75) {
+        col.r = uField.eval(c + off * (1.0 - uDisp)).r;
+        col.g = uField.eval(c + off).g;
+        col.b = uField.eval(c + off * (1.0 + uDisp)).b;
+    } else {
+        col = uField.eval(c + off).rgb;
+    }
 
-    // frost: what is seen through the letter goes soft and milky
-    if (uFrost > 0.02) {
-        half3 soft = uField.eval(c + off + float2(uFrostR, 0.0)).rgb
-                   + uField.eval(c + off - float2(uFrostR, 0.0)).rgb
-                   + uField.eval(c + off + float2(0.0, uFrostR)).rgb
-                   + uField.eval(c + off - float2(0.0, uFrostR)).rgb;
-        col = mix(col, soft * 0.25, half(min(1.0, uFrost * 1.4)));
+    // frost: what is seen through the letter goes soft and milky; two diagonal taps are
+    // enough for a blur this soft
+    if (uFrost > 0.05) {
+        half3 soft = uField.eval(c + off + float2(uFrostR, uFrostR) * 0.7071).rgb
+                   + uField.eval(c + off - float2(uFrostR, uFrostR) * 0.7071).rgb;
+        col = mix(col, soft * 0.5, half(min(1.0, uFrost * 1.4)));
         col = mix(col, half3(1.0), half(0.34 * uFrost));
     }
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.8.2] - 2026-11-29
+
+### Changed
+- The tilt light is far more sensitive. Tipping the phone forward or back moves it now, not
+  only rolling it side to side; it swings up to about 75 degrees instead of 40, follows
+  sooner and in finer steps. It measures tilt from the way you are holding the phone, so
+  it rests at the usual top-left light in any grip.
+
+### Fixed
+- The glass no longer lags. The background draws the liquid field at a third of the
+  screen's resolution, but every glass panel and every glass letter ran the whole field
+  shader again at full resolution - up to three times per panel pixel and seven times per
+  letter pixel, every frame - so a large panel like the queue could cost many times the
+  background itself. The panels now show the background's own cached layer through the
+  glass instead (texture reads, not the shader), drawn a little larger than the panel so
+  the bent rim never runs off its edge. The glass letters run the field once across their
+  face and pay for the split colours only along the rim, with a lighter frost.
+
 ## [2.8.1] - 2026-11-28
 
 ### Added

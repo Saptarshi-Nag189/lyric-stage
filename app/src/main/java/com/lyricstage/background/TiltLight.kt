@@ -38,6 +38,10 @@ object TiltLight : SensorEventListener {
     private var users = 0
     private var angle = 0f
     private var published = 0f
+    /** The pose the phone is held in, eased slowly toward the current one, so the light
+     *  rests at [BASE] however the phone is held and answers to tilts away from it. */
+    private var restX = Float.NaN
+    private var restY = 0f
 
     fun acquire(context: Context) {
         users++
@@ -45,7 +49,7 @@ object TiltLight : SensorEventListener {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
         val sensor = sm.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
         manager = sm
-        sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+        sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
     }
 
     fun release() {
@@ -56,14 +60,24 @@ object TiltLight : SensorEventListener {
         manager = null
         angle = 0f
         published = 0f
+        restX = Float.NaN
         direction.value = BASE
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        // rolling the phone left or right (gravity along its x axis) swings the light round
-        // the rim, by up to about 40 degrees either way; a low-pass keeps it from shivering
         val gx = (event.values[0] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
-        val target = -gx * MAX_SWING
+        val gy = (event.values[1] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
+        if (restX.isNaN()) {
+            restX = gx
+            restY = gy
+        }
+        // the rest pose drifts slowly after the hand, so a new way of holding the phone
+        // becomes the new rest within a few seconds while a tilt still answers at once
+        restX += (gx - restX) * REST_EASE
+        restY += (gy - restY) * REST_EASE
+        // rolling left or right and tipping forward or back both swing the light round the
+        // rim, roll more than pitch, up to about 75 degrees either way
+        val target = (-(gx - restX) * ROLL_GAIN + (gy - restY) * PITCH_GAIN).coerceIn(-MAX_SWING, MAX_SWING)
         angle += (target - angle) * SMOOTHING
         if (abs(angle - published) < MIN_STEP) return
         published = angle
@@ -74,9 +88,12 @@ object TiltLight : SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
-    private const val MAX_SWING = 0.7f
-    private const val SMOOTHING = 0.15f
-    private const val MIN_STEP = 0.01f
+    private const val MAX_SWING = 1.3f
+    private const val ROLL_GAIN = 1.8f
+    private const val PITCH_GAIN = 0.9f
+    private const val SMOOTHING = 0.3f
+    private const val REST_EASE = 0.003f
+    private const val MIN_STEP = 0.004f
 }
 
 /**
