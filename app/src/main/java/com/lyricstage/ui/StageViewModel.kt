@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lyricstage.AppContainer
 import com.lyricstage.core.palette.StagePalette
+import com.lyricstage.core.stage.LayoutChoice
+import com.lyricstage.core.stage.Scene
 import com.lyricstage.core.stage.TemplateId
 import com.lyricstage.lyrics.LyricsState
 import com.lyricstage.lyrics.TrackQuery
@@ -16,6 +18,7 @@ import com.lyricstage.palette.ArtworkPalette
 import com.lyricstage.settings.StageSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -133,20 +136,21 @@ class StageViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch { c.lyrics.setOffset(key, 0) }
     }
 
+    /** A scene forced on the stage from the Developer page, to see each one. Not saved. */
+    val previewScene = MutableStateFlow<Scene?>(null)
+
     fun setTemplate(id: TemplateId?) = c.settings.update { it.copy(template = id) }
 
-    /**
-     * Adds or removes a layout from the set Auto picks from. An unset set means all of
-     * them, and the last one on stays on: Auto must always have something to choose.
-     */
-    fun toggleAutoPool(id: TemplateId) = c.settings.update {
-        val current = it.autoPool.ifEmpty { TemplateId.entries.toSet() }
-        val next = when {
-            id in current && current.size > 1 -> current - id
-            id !in current -> current + id
-            else -> return@update it
-        }
-        it.copy(autoPool = next)
+    /** Back to Auto: every layout, chosen line by line. */
+    fun setAuto() = c.settings.update {
+        val (t, pool) = LayoutChoice.auto()
+        it.copy(template = t, autoPool = pool)
+    }
+
+    /** Picks or unpicks a layout: one picked locks it, more rotate, none is Auto. */
+    fun toggleLayout(id: TemplateId) = c.settings.update {
+        val (t, pool) = LayoutChoice.toggle(it.template, it.autoPool, id)
+        it.copy(template = t, autoPool = pool)
     }
 
     fun updateSettings(transform: (StageSettings) -> StageSettings) = c.settings.update(transform)

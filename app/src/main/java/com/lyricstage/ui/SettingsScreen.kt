@@ -50,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lyricstage.BuildConfig
 import com.lyricstage.R
 import com.lyricstage.core.lyrics.LyricsKind
+import com.lyricstage.core.stage.LayoutChoice
+import com.lyricstage.core.stage.Scene
 import com.lyricstage.core.stage.TemplateId
 import com.lyricstage.lyrics.LyricsState
 import com.lyricstage.settings.BackgroundMode
@@ -121,25 +123,15 @@ fun SettingsScreen(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -
 
             Spacer(Modifier.height(16.dp))
 
-            // the one place the lyric animation is chosen: lock a layout, or leave it on Auto
-            // and pick which layouts Auto rotates through, right below
+            // the one place the lyric animation is chosen: Auto, or the layouts picked
+            // here - one picked plays only that layout, more take turns, none is Auto
             UiCard {
                 Text(stringResource(R.string.settings_template), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
+                val picked = LayoutChoice.picked(settings.template, settings.autoPool)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoicePill(stringResource(R.string.template_auto), settings.template == null, accent, { vm.setTemplate(null) })
-                    TemplateId.entries.forEach { id -> ChoicePill(id.label, settings.template == id, accent, { vm.setTemplate(id) }) }
-                }
-                if (settings.template == null) {
-                    Spacer(Modifier.height(20.dp))
-                    Text(stringResource(R.string.settings_auto_pool), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val shown = settings.autoPool.ifEmpty { TemplateId.entries.toSet() }
-                        TemplateId.entries.forEach { id ->
-                            ChoicePill(id.label, id in shown, accent, { vm.toggleAutoPool(id) })
-                        }
-                    }
+                    ChoicePill(stringResource(R.string.template_auto), picked.isEmpty(), accent, { vm.setAuto() })
+                    TemplateId.entries.forEach { id -> ChoicePill(id.label, id in picked, accent, { vm.toggleLayout(id) }) }
                 }
             }
 
@@ -312,6 +304,15 @@ fun LookPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> Unit
         }
         Spacer(Modifier.height(12.dp))
 
+        UiCard(padding = 0) {
+            ToggleRow(
+                stringResource(R.string.settings_song_scenes), s.songScenes, accent, { on -> vm.updateSettings { it.copy(songScenes = on) } },
+                hint = stringResource(R.string.hint_song_scenes),
+                divider = false,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+
         // the stage's lyric typeface; the app's own screens stay on Bricolage
         UiCard {
             Text(stringResource(R.string.settings_lyric_font), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -423,6 +424,7 @@ fun SpotifyPage(vm: StageViewModel, onBack: () -> Unit) {
 }
 
 /** Debugging: the FPS counter and the inspection screens. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeveloperPage(vm: StageViewModel, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -433,6 +435,19 @@ fun DeveloperPage(vm: StageViewModel, onBack: () -> Unit, onOpen: (Screen) -> Un
             ToggleRow(stringResource(R.string.settings_fps), s.showFps, accent, { on -> vm.updateSettings { it.copy(showFps = on) } }, divider = false)
             LinkRow(stringResource(R.string.debug_now_playing), { onOpen(Screen.DEBUG_NOW_PLAYING) })
             LinkRow(stringResource(R.string.debug_lyrics), { onOpen(Screen.DEBUG_LYRICS) })
+        }
+        Spacer(Modifier.height(12.dp))
+        // forces a scene on the stage, so each can be seen without its song playing
+        val preview by vm.previewScene.collectAsStateWithLifecycle()
+        UiCard {
+            Text(stringResource(R.string.debug_preview_scene), color = Ui.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoicePill(stringResource(R.string.debug_scene_off), preview == null, accent, { vm.previewScene.value = null })
+                Scene.entries.forEach { sc ->
+                    ChoicePill(sc.label, preview == sc, accent, { vm.previewScene.value = sc })
+                }
+            }
         }
     }
 }

@@ -41,6 +41,8 @@ import com.lyricstage.background.LiquidGlassField
 import com.lyricstage.background.BackgroundClock
 import com.lyricstage.background.RippleEmitter
 import com.lyricstage.background.StageBackground
+import com.lyricstage.background.SceneLayer
+import com.lyricstage.core.stage.SongScenes
 import com.lyricstage.background.StageGlassField
 import com.lyricstage.core.lyrics.LyricsKind
 import com.lyricstage.lyrics.LyricsState
@@ -230,6 +232,16 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
             rippleStrength = settings.rippleStrength,
             field = liquidField,
         )
+        // a song's own scene over the background, for the few songs that have one
+        val preview by vm.previewScene.collectAsStateWithLifecycle()
+        val scene = remember(preview, np?.title, np?.artist, np?.album) {
+            preview ?: np?.let { SongScenes.match(it.title, it.artist, it.album) }
+        }
+        if (scene != null && (settings.songScenes || preview != null) && !saver && !reduceMotion &&
+            settings.background != BackgroundMode.SOLID && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            SceneLayer(scene, palette, np?.art, ripples, bgClock, animate = (playing && hasTrack) || preview != null)
+        }
 
         val current = np
         AmbientRipples(ambient, readyLyrics, vm.clock, if (beatsActive) beats else null, always = beatRipples) { ripples.emit(it, bgClock.seconds()) }

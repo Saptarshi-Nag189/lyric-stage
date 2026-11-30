@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.9.0] - 2026-11-30
+
+### Added
+- Song scenes: a few songs get an animated scene of their own over the background, in the
+  song's colours. 14 scenes: racing (F1 soundtracks and driving songs), VHS 80s (the
+  Rickroll and other 80s videos), synthwave, rain, snow, petals, fireflies, gems,
+  starfield, embers, disco, waves, moonlit fog, and album echo (the cover itself, huge and
+  soft). Songs are matched by title and artist, then by album (F1, Christmas, synthwave)
+  and then by a few strong title words. Most songs keep the plain background. On by
+  default; switch it off under Look, Song scenes. Off in battery saver and reduce motion.
+- Developer, Preview scene: shows any scene on the stage without its song playing.
+
+### Changed
+- The Layout card is one row: Auto, or pick any layouts. One picked plays only that one,
+  two or more rotate, unpicking the last goes back to Auto.
 ## [2.8.3] - 2026-11-29
 
 ### Changed

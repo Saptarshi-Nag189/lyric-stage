@@ -148,3 +148,33 @@ internal fun defaultRows(n: Int, max: Int): List<Int> {
 
 /** Common entrance timing: words start entering this long before they are sung. */
 const val ENTRY_LEAD_MS = 160L
+
+/**
+ * The one layout control: Auto, or the layouts the user picked. Picking maps onto the two
+ * stored values, so the stage reads them as it always has: Auto is no lock and every
+ * layout in the rotation; one layout is a lock on it; two or more rotate among themselves.
+ */
+object LayoutChoice {
+    private val ALL = TemplateId.entries.toSet()
+
+    /** The layouts shown as picked; empty means Auto. */
+    fun picked(template: TemplateId?, pool: Set<TemplateId>): Set<TemplateId> = when {
+        template != null -> setOf(template)
+        pool.isEmpty() || pool == ALL -> emptySet()
+        else -> pool
+    }
+
+    /** Picks or unpicks [id]: returns the new lock and rotation. Unpicking the last is Auto. */
+    fun toggle(template: TemplateId?, pool: Set<TemplateId>, id: TemplateId): Pair<TemplateId?, Set<TemplateId>> {
+        val now = picked(template, pool)
+        val next = if (id in now) now - id else now + id
+        return when (next.size) {
+            0 -> null to ALL
+            1 -> next.first() to ALL
+            else -> null to next
+        }
+    }
+
+    /** Back to Auto: no lock, every layout. */
+    fun auto(): Pair<TemplateId?, Set<TemplateId>> = null to ALL
+}

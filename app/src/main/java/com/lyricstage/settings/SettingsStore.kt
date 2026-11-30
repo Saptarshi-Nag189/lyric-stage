@@ -52,6 +52,8 @@ data class StageSettings(
     val glassOn: Boolean = true,
     /** Frosting of the glass, the lyrics and the panels alike: 0 clear, 1 milky. */
     val frost: Float = 0.4f,
+    /** Special animated backgrounds for some songs. */
+    val songScenes: Boolean = true,
     /** The layouts Auto picks from, when no template is locked. Empty means all of them. */
     val autoPool: Set<TemplateId> = TemplateId.entries.toSet(),
 ) {
@@ -89,6 +91,7 @@ class SettingsStore(private val context: Context) {
             putFloat(K_RIPPLE_STRENGTH, next.rippleStrength)
             putBoolean(K_GLASS_ON, next.glassOn)
             putFloat(K_FROST, next.frost)
+            putBoolean(K_SONG_SCENES, next.songScenes)
             putString(K_AUTO_POOL, next.autoPool.joinToString(",") { it.name })
         }
         _settings.value = next
@@ -125,6 +128,7 @@ class SettingsStore(private val context: Context) {
         glassOn = if (prefs.contains(K_GLASS_ON)) prefs.getBoolean(K_GLASS_ON, true)
             else prefs.getFloat(K_GLASS, 0f) > 0.01f || prefs.getBoolean(K_GLASS_UI, true),
         frost = prefs.getFloat(K_FROST, 0.4f),
+        songScenes = prefs.getBoolean(K_SONG_SCENES, true),
         autoPool = prefs.getString(K_AUTO_POOL, null)
             ?.split(',')?.mapNotNull(TemplateId::fromName)?.toSet().orEmpty(),
     )
@@ -148,6 +152,7 @@ class SettingsStore(private val context: Context) {
         const val K_RIPPLE_STRENGTH = "ripple_strength"
         const val K_GLASS_ON = "glass_on"
         const val K_FROST = "frost"
+        const val K_SONG_SCENES = "song_scenes"
         /** The two controls the one switch replaced; read once more to carry the choice over. */
         const val K_GLASS = "glass"
         const val K_GLASS_UI = "glass_ui"
