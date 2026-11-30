@@ -50,10 +50,10 @@ enum class Scene(val label: String) {
 }
 
 /** How a flag is laid out; the shader reads the ordinal. */
-enum class FlagLayout { BANDS_H, BANDS_V, STARS_STRIPES, UNION, HOIST }
+enum class FlagLayout { BANDS_H, BANDS_V, STARS_STRIPES, UNION }
 
 /** The device on a flag; the shader reads the ordinal. */
-enum class Emblem { NONE, DISC, CHAKRA, LEAF, CRESCENT }
+enum class Emblem { NONE, DISC, CHAKRA, LEAF }
 
 /**
  * A national flag, simplified to bands and one emblem. [colours] are the bands in order
@@ -230,8 +230,6 @@ object SongScenes {
             listOf("japan", "nippon"), listOf("Kimigayo", "君が代")),
         Country(Flag("Bangladesh", FlagLayout.BANDS_H, listOf(0x006A4E), Emblem.DISC, 0xF42A41, 0.45f),
             listOf("bangladesh"), listOf("Amar Sonar Bangla", "আমার সোনার বাংলা")),
-        Country(Flag("Pakistan", FlagLayout.HOIST, listOf(0x01411C, 0xFFFFFF), Emblem.CRESCENT, 0xFFFFFF, 0.62f),
-            listOf("pakistan"), listOf("Qaumi Taranah", "Pak Sarzameen", "Dil Dil Pakistan")),
         Country(Flag("Canada", FlagLayout.BANDS_V, listOf(0xD80621, 0xFFFFFF, 0xD80621), Emblem.LEAF, 0xD80621),
             listOf("canada"), listOf("O Canada")),
         Country(Flag("Indonesia", FlagLayout.BANDS_H, listOf(0xCE1126, 0xFFFFFF)),

@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.10.1] - 2026-11-30
+
+### Removed
+- Pakistan's flag scene.
+
 ## [2.10.0] - 2026-11-30
 
 ### Added

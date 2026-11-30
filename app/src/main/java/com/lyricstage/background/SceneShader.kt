@@ -454,8 +454,8 @@ half3 flagColour(float2 p, float aspect) {
         }
         return mod(floor(p.y * 13.0), 2.0) < 0.5 ? uF0 : uF1;
     }
-    if (lay == 3) {
-        // the union: white and red saltires, white and red crosses, on blue
+    // the union: white and red saltires, white and red crosses, on blue
+    {
         float2 a = abs(q);
         float diag = abs(abs(p.x - 0.5) - abs(p.y - 0.5));
         half3 c = uF0;
@@ -465,8 +465,6 @@ half3 flagColour(float2 p, float aspect) {
         if (a.x < 0.06 || a.y < 0.06) c = uF2;
         return c;
     }
-    // a band at the hoist
-    return p.x < 0.25 ? uF1 : uF0;
 }
 
 half3 emblem(float2 p, float aspect, half3 under) {
@@ -479,17 +477,11 @@ half3 emblem(float2 p, float aspect, half3 under) {
         float Rc = min(0.125, 0.2 * aspect);
         return mix(under, uEC, half(chakra(c, Rc)));
     }
-    if (em == 3) {
-        // a leaf of eleven points on a short stem
-        float a = atan(c.x, -c.y);
-        float edge = R * 0.8 * (0.62 + 0.38 * pow(abs(cos(a * 5.5)), 3.0));
-        float stem = step(abs(c.x), R * 0.04) * step(0.0, c.y) * step(c.y, R * 0.95);
-        return (length(c) < edge || stem > 0.5) ? uEC : under;
-    }
-    // crescent and star
-    float cres = step(length(c), R * 0.8) * step(R * 0.68, length(c - float2(R * 0.22, -R * 0.16)));
-    float st = star(c - float2(R * 0.35, -R * 0.3), R * 0.22);
-    return max(cres, st) > 0.5 ? uEC : under;
+    // a leaf of eleven points on a short stem
+    float a = atan(c.x, -c.y);
+    float edge = R * 0.8 * (0.62 + 0.38 * pow(abs(cos(a * 5.5)), 3.0));
+    float stem = step(abs(c.x), R * 0.04) * step(0.0, c.y) * step(c.y, R * 0.95);
+    return (length(c) < edge || stem > 0.5) ? uEC : under;
 }
 
 half4 flagScene(float2 uv, float aspect) {
