@@ -125,13 +125,6 @@ class LyricsTest {
         assertEquals(listOf(true, true, true, false, false, false), line.words.map { it.backing })
     }
 
-    @Test fun lineAtLookup() {
-        val lyrics = LyricsBuilder.fromLrc(Samples.read("english"), 60_000)
-        assertEquals(-1, lyrics.lineAt(5_000))
-        assertEquals(0, lyrics.lineAt(10_000))
-        assertEquals(1, lyrics.lineAt(15_000))
-    }
-
     @Test fun cleansTitles() {
         assertEquals("Song", TitleCleaner.cleanTitle("Song (feat. Someone)"))
         assertEquals("Song", TitleCleaner.cleanTitle("Song - Remastered 2011"))

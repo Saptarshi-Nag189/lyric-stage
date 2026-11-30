@@ -40,24 +40,6 @@ data class Lyrics(
 ) {
     val isSynced: Boolean get() = kind == LyricsKind.WORD_SYNCED || kind == LyricsKind.LINE_SYNCED
 
-    /** Index of the line active at [positionMs]; -1 before the first line or between lines. */
-    fun lineAt(positionMs: Long): Int {
-        var lo = 0
-        var hi = lines.lastIndex
-        var ans = -1
-        while (lo <= hi) {
-            val mid = (lo + hi) ushr 1
-            if (lines[mid].startMs <= positionMs) {
-                ans = mid
-                lo = mid + 1
-            } else {
-                hi = mid - 1
-            }
-        }
-        if (ans >= 0 && positionMs >= lines[ans].endMs) return -1
-        return ans
-    }
-
     /** Last line that started at or before [positionMs], ignoring line ends. */
     fun lastStartedLine(positionMs: Long): Int {
         var lo = 0

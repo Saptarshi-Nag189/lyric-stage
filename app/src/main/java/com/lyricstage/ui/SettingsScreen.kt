@@ -52,6 +52,8 @@ import com.lyricstage.R
 import com.lyricstage.core.lyrics.LyricsKind
 import com.lyricstage.core.stage.LayoutChoice
 import com.lyricstage.core.stage.Scene
+import com.lyricstage.core.stage.SceneMatch
+import com.lyricstage.core.stage.SongScenes
 import com.lyricstage.core.stage.TemplateId
 import com.lyricstage.lyrics.LyricsState
 import com.lyricstage.settings.BackgroundMode
@@ -444,8 +446,14 @@ fun DeveloperPage(vm: StageViewModel, onBack: () -> Unit, onOpen: (Screen) -> Un
             Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoicePill(stringResource(R.string.debug_scene_off), preview == null, accent, { vm.previewScene.value = null })
-                Scene.entries.forEach { sc ->
-                    ChoicePill(sc.label, preview == sc, accent, { vm.previewScene.value = sc })
+                Scene.entries.filter { it != Scene.FLAG }.forEach { sc ->
+                    val m = SceneMatch(sc)
+                    ChoicePill(sc.label, preview == m, accent, { vm.previewScene.value = m })
+                }
+                // every other country's flag
+                SongScenes.FLAGS.drop(1).forEach { f ->
+                    val m = SceneMatch(Scene.FLAG, f)
+                    ChoicePill(f.country, preview == m, accent, { vm.previewScene.value = m })
                 }
             }
         }

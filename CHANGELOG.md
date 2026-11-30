@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.10.0] - 2026-11-30
+
+### Added
+- India scene for the national anthem, "Vande Mataram" and well-known patriotic songs
+  ("Saare Jahan Se Achha", "Maa Tujhe Salaam", "Teri Mitti", "Ae Mere Watan Ke Logon",
+  "Sandese Aate Hain" and more, in English, Hindi and Bengali spellings). The tricolour
+  waves across the stage, the Ashoka Chakra turns in navy and glows on the beat, marigold
+  petals fall and two peacock feathers sway up from the bottom corners. Albums such as
+  Independence Day or Republic Day collections get it too.
+- Flag scenes for other anthems: the United States, United Kingdom, France, Germany,
+  Italy, Ireland, Japan, Bangladesh, Pakistan, Canada, Indonesia, Netherlands, Ukraine,
+  Russia, Mexico and Argentina. The flag waves with birds gliding over it. A title such as
+  "National Anthem of Japan" finds its country too.
+- Six scenes inspired by music videos: Sketch (pencil hatching that redraws itself, "Take
+  On Me"), Light-up floor ("Billie Jean"), Lightbox ("Hotline Bling"), Spotlights
+  ("Bohemian Rhapsody" and other stage videos), Birds ("Birds of a Feather") and Sun rays
+  ("Here Comes the Sun").
+- About 60 more famous videos and songs matched to a scene, across 80s, disco, stage,
+  rain, snow, space and more.
+- Developer, Preview scene lists every flag.
+
+### Fixed
+- The Waves and VHS scenes drew a white or grey block: a power of a negative number in
+  the shader. Every scene is now checked by rendering it before release.
+- Synthwave: the sun sits on the horizon with its stripes showing, and the grid is finer.
+- Particle scenes spread evenly; the old random function leaned to low values.
+
+### Removed
+- Unused code: a lyric line lookup and a layout setter nothing called.
 ## [2.9.0] - 2026-11-30
 
 ### Added

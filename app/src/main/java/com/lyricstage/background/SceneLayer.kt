@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import com.lyricstage.core.palette.Colour
 import com.lyricstage.core.palette.StagePalette
 import com.lyricstage.core.stage.Scene
+import com.lyricstage.core.stage.SceneMatch
 import com.lyricstage.palette.downscale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,7 +46,7 @@ import kotlinx.coroutines.withContext
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 fun SceneLayer(
-    scene: Scene,
+    match: SceneMatch,
     palette: StagePalette,
     art: Bitmap?,
     ripples: RippleEmitter,
@@ -53,6 +54,8 @@ fun SceneLayer(
     animate: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val scene = match.scene
+    val flag = match.flag
     val shader = remember { runCatching { RuntimeShader(SCENE_AGSL) }.getOrNull() } ?: return
     val brush = remember(shader) { ShaderBrush(shader) }
     val time = remember { mutableFloatStateOf(0f) }
@@ -65,8 +68,8 @@ fun SceneLayer(
             if (odd) time.floatValue = clock.seconds()
         }
     }
-    val fade = remember(scene) { Animatable(0f) }
-    LaunchedEffect(scene) { fade.animateTo(1f, tween(1000)) }
+    val fade = remember(match) { Animatable(0f) }
+    LaunchedEffect(match) { fade.animateTo(1f, tween(1000)) }
 
     // only the album echo reads the cover; the rest get a 1x1 stand-in
     val artInput by produceState<ArtInput?>(null, art, scene) {
@@ -115,6 +118,15 @@ fun SceneLayer(
             set("uC1", palette.accents.getOrElse(1) { palette.accents[0] })
             set("uC2", palette.accents.getOrElse(2) { palette.accents[0] })
             set("uBase", palette.base)
+            val bands = flag?.colours.orEmpty()
+            shader.setFloatUniform("uFlag", (flag?.layout?.ordinal ?: 0).toFloat())
+            shader.setFloatUniform("uBands", bands.size.coerceAtLeast(1).toFloat())
+            shader.setFloatUniform("uEmblem", (flag?.emblem?.ordinal ?: 0).toFloat())
+            shader.setFloatUniform("uEmblemX", flag?.emblemX ?: 0.5f)
+            set("uF0", bands.getOrElse(0) { 0xFFFFFF })
+            set("uF1", bands.getOrElse(1) { bands.getOrElse(0) { 0xFFFFFF } })
+            set("uF2", bands.getOrElse(2) { bands.getOrElse(0) { 0xFFFFFF } })
+            set("uEC", flag?.emblemColour ?: 0xFFFFFF)
             shader.setInputShader("uArt", ai.shader)
             shader.setFloatUniform("uArtSize", ai.w, ai.h)
             drawRect(brush)

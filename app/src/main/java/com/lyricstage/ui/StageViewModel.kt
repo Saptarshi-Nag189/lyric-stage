@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.lyricstage.AppContainer
 import com.lyricstage.core.palette.StagePalette
 import com.lyricstage.core.stage.LayoutChoice
-import com.lyricstage.core.stage.Scene
+import com.lyricstage.core.stage.SceneMatch
 import com.lyricstage.core.stage.TemplateId
 import com.lyricstage.lyrics.LyricsState
 import com.lyricstage.lyrics.TrackQuery
@@ -137,9 +137,7 @@ class StageViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     /** A scene forced on the stage from the Developer page, to see each one. Not saved. */
-    val previewScene = MutableStateFlow<Scene?>(null)
-
-    fun setTemplate(id: TemplateId?) = c.settings.update { it.copy(template = id) }
+    val previewScene = MutableStateFlow<SceneMatch?>(null)
 
     /** Back to Auto: every layout, chosen line by line. */
     fun setAuto() = c.settings.update {
