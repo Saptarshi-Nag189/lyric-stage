@@ -45,7 +45,7 @@ enum class Scene(val label: String) {
     SUNRAYS("Sun rays"),
     /** A country's flag waving, with birds overhead: anthems and patriotic songs. */
     FLAG("Flag"),
-    /** India's tricolour with the Ashoka Chakra turning, marigold petals and peacock feathers. */
+    /** An aurora in saffron and green over a navy night, with a fine white thread between. */
     INDIA("India"),
 }
 
@@ -68,6 +68,9 @@ class Flag(
     /** The emblem's centre across the flag, 0 to 1. */
     val emblemX: Float = 0.5f,
 )
+
+/** One scene's entry in the list of supported songs: songs by name, then the wider rules. */
+class SceneSongs(val scene: Scene, val songs: List<String>, val rules: List<String>)
 
 /** The scene for a song, and its flag for [Scene.FLAG]. */
 data class SceneMatch(val scene: Scene, val flag: Flag? = null)
@@ -209,7 +212,7 @@ object SongScenes {
     val INDIA_FLAG = Flag("India", FlagLayout.BANDS_H, listOf(0xFF9933, 0xFFFFFF, 0x138808), Emblem.CHAKRA, 0x000080)
 
     /** Other countries, by their anthem and a few patriotic songs, or by name next to "national anthem". */
-    private val COUNTRIES = listOf(
+    private val COUNTRY_LIST = listOf(
         Country(Flag("United States", FlagLayout.STARS_STRIPES, listOf(0xB22234, 0xFFFFFF, 0x3C3B6E)),
             listOf("united states", "usa", "america"),
             listOf("The Star-Spangled Banner", "Star Spangled Banner", "God Bless America", "America the Beautiful",
@@ -244,7 +247,11 @@ object SongScenes {
             listOf("mexico"), listOf("Himno Nacional Mexicano")),
         Country(Flag("Argentina", FlagLayout.BANDS_H, listOf(0x74ACDF, 0xFFFFFF, 0x74ACDF), Emblem.DISC, 0xF6B40E),
             listOf("argentina"), listOf("Himno Nacional Argentino")),
-    ).map { c -> Triple(c.flag, c.names.map { Matching.norm(it) }, c.songs.map { Matching.norm(it) }) }
+    )
+
+    private val COUNTRIES = COUNTRY_LIST.map { c -> Triple(c.flag, c.names.map { Matching.norm(it) }, c.songs.map { Matching.norm(it) }) }
+
+    private val COUNTRY_SHOWN = COUNTRY_LIST.map { "${it.flag.country}: ${it.songs.first()}" }
 
     /** Every flag, India first: for the Developer preview. */
     val FLAGS: List<Flag> = listOf(INDIA_FLAG) + COUNTRIES.map { it.first }
@@ -274,6 +281,46 @@ object SongScenes {
     )
 
     private val ANTHEM = Regex("""\b(national anthem|anthem of|rashtriya gaan|rashtra gaan)\b""")
+
+    /** Plain words for the album and title rules, per scene, for the list in Settings. */
+    private val RULES = mapOf(
+        Scene.RACING to listOf("Albums with F1 in the name"),
+        Scene.SNOW to listOf("Christmas and holiday albums", "Titles with snow, winter or frozen"),
+        Scene.SYNTHWAVE to listOf("Synthwave and retrowave albums", "Titles with neon or midnight"),
+        Scene.RAIN to listOf("Titles with rain or storm"),
+        Scene.EMBERS to listOf("Titles with fire, flame or burn"),
+        Scene.STARFIELD to listOf("Titles with star, galaxy or cosmic"),
+        Scene.GEMS to listOf("Titles with diamond, crystal or jewel"),
+        Scene.WAVES to listOf("Titles with ocean, sea or waves"),
+        Scene.DISCO to listOf("Titles with disco or dance floor"),
+        Scene.PETALS to listOf("Titles with petals, blossom, sakura or roses"),
+        Scene.FIREFLIES to listOf("Titles with firefly"),
+        Scene.BIRDS to listOf("Titles with bird, wings or flock"),
+        Scene.SUNRAYS to listOf("Titles with sun, sunshine or sunrise"),
+        Scene.SPOTLIGHTS to listOf("Titles with spotlight"),
+        Scene.INDIA to listOf("Independence Day, Republic Day and patriotic albums", "\"National Anthem of India\" in the title"),
+        Scene.FLAG to listOf("\"National Anthem\" with the country's name in the title or album"),
+    )
+
+    /** India's songs as the list shows them: one spelling each. */
+    private val INDIA_SHOWN = listOf(
+        "Jana Gana Mana", "Vande Mataram", "Saare Jahan Se Achha", "Maa Tujhe Salaam", "Teri Mitti",
+        "Ae Mere Watan Ke Logon", "Ae Watan", "Sandese Aate Hain", "Mere Desh Ki Dharti",
+        "Yeh Desh Hai Veer Jawanon Ka", "Rang De Basanti", "Chak De India", "Kar Chale Hum Fida",
+        "Desh Rangila", "Lehra Do", "I Love My India", "Hindustan Meri Jaan", "Kandhon Se Milte Hain Kandhe",
+        "Hum Honge Kaamyaab", "Suno Gaur Se Duniya Walo", "Kadam Kadam Badhaye Ja", "Dhana Dhanya Pushpa Bhara",
+        "Desh Mere", "Mere Watan", "Jai Hind", "Bharat Humko Jaan Se Pyara Hai", "Made in India", "Ae Watan Tere Liye",
+    )
+
+    /** Every scene with the songs and rules that bring it up, in the order of [Scene]. */
+    fun catalogue(): List<SceneSongs> = Scene.entries.map { sc ->
+        val songs = when (sc) {
+            Scene.INDIA -> INDIA_SHOWN
+            Scene.FLAG -> COUNTRY_SHOWN
+            else -> SONGS.filter { it.scene == sc }.map { "${it.title} - ${it.artist}" }
+        }
+        SceneSongs(sc, songs, RULES[sc].orEmpty())
+    }
 
     /** The scene for a song, or null for the plain background. */
     fun match(title: String, artist: String, album: String?): SceneMatch? {

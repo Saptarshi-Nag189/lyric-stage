@@ -27,7 +27,7 @@ import com.lyricstage.ui.debug.NowPlayingDebugScreen
 import com.lyricstage.ui.theme.LyricStageTheme
 import com.lyricstage.background.TiltLightEffect
 
-enum class Screen { STAGE, SETTINGS, ABOUT, LOOK, PLAYBACK, DATA, SPOTIFY, DEVELOPER, DEBUG_NOW_PLAYING, DEBUG_LYRICS }
+enum class Screen { STAGE, SETTINGS, ABOUT, LOOK, PLAYBACK, DATA, SPOTIFY, DEVELOPER, DEBUG_NOW_PLAYING, DEBUG_LYRICS, SCENE_SONGS }
 
 class MainActivity : ComponentActivity() {
     private val container get() = (application as LyricStageApp).container
@@ -124,7 +124,8 @@ private fun App(vm: StageViewModel, accessGranted: Boolean, systemReduceMotion: 
                 when (screen) {
                     Screen.STAGE -> Unit
                     Screen.SETTINGS -> SettingsScreen(vm, systemReduceMotion, onBack = { screen = Screen.STAGE }, onOpen = { screen = it })
-                    Screen.LOOK -> LookPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS })
+                    Screen.LOOK -> LookPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS }, onOpen = { screen = it })
+                    Screen.SCENE_SONGS -> SceneSongsPage(onBack = { screen = Screen.LOOK })
                     Screen.PLAYBACK -> PlaybackPage(vm, systemReduceMotion, onBack = { screen = Screen.SETTINGS })
                     Screen.DATA -> DataPage(vm, onBack = { screen = Screen.SETTINGS })
                     Screen.SPOTIFY -> SpotifyPage(vm, onBack = { screen = Screen.SETTINGS })

@@ -242,7 +242,7 @@ private fun ThisSongCard(
 /** Look: the Auto rotation, the background with its live preview, glass, typeface and size. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LookPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> Unit) {
+fun LookPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val np by vm.nowPlaying.collectAsStateWithLifecycle()
     val palette by vm.palette.collectAsStateWithLifecycle()
@@ -312,6 +312,7 @@ fun LookPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> Unit
                 hint = stringResource(R.string.hint_song_scenes),
                 divider = false,
             )
+            LinkRow(stringResource(R.string.scene_songs), { onOpen(Screen.SCENE_SONGS) })
         }
         Spacer(Modifier.height(12.dp))
 
@@ -455,6 +456,21 @@ fun DeveloperPage(vm: StageViewModel, onBack: () -> Unit, onOpen: (Screen) -> Un
                     val m = SceneMatch(Scene.FLAG, f)
                     ChoicePill(f.country, preview == m, accent, { vm.previewScene.value = m })
                 }
+            }
+        }
+    }
+}
+
+/** Every scene and the songs that bring it up, then the wider rules in grey. */
+@Composable
+fun SceneSongsPage(onBack: () -> Unit) {
+    SettingsPage(stringResource(R.string.scene_songs), onBack) {
+        Text(stringResource(R.string.scene_songs_intro), color = Ui.Muted, fontSize = 15.sp)
+        SongScenes.catalogue().forEach { entry ->
+            SectionHeader(entry.scene.label)
+            UiCard {
+                entry.songs.forEach { Text(it, color = Ui.Text, fontSize = 15.sp, modifier = Modifier.padding(vertical = 3.dp)) }
+                entry.rules.forEach { Text(it, color = Ui.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)) }
             }
         }
     }

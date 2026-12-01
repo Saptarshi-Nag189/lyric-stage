@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.11.0] - 2026-12-01
+
+### Changed
+- India is now an aurora: a saffron curtain of light high up and an emerald one low down,
+  flowing slowly over a navy night with fine rays, a thin white thread of light between
+  them and the middle left dark for the lyrics. Both lift a little on the beat. The
+  waving flag, chakra, petals and peacock feathers are gone from it.
+
+### Added
+- Look, Song scenes, Supported songs: every scene with the songs that bring it up, and
+  the album and title rules. The README lists the same.
 ## [2.10.1] - 2026-11-30
 
 ### Removed

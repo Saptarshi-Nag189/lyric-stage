@@ -492,73 +492,45 @@ half4 flagScene(float2 uv, float aspect) {
     return over(birds(uv, aspect, half3(1.0)), f);
 }
 
-// a peacock feather rising from [base], leaning [lean] radians, [len] long
-half4 feather(float2 p, float2 base, float lean, float len) {
-    float2 dir = float2(sin(lean), -cos(lean));
-    float2 d = p - base;
-    float s = dot(d, dir);
-    float n = dot(d, float2(-dir.y, dir.x));
-    if (s < 0.0 || s > len * 1.05) return half4(0.0);
-    float t = s / len;
-    half4 outc = half4(0.0);
-    // the shaft
-    float shaft = smoothstep(0.004, 0.0015, abs(n)) * 0.7;
-    outc = half4(half3(0.85, 0.8, 0.6) * half(shaft), half(shaft));
-    // the barbs: fine strands swept toward the tip, widest near the eye
-    float w = 0.075 * sin(3.1416 * clamp(t * 1.05, 0.0, 1.0)) * smoothstep(0.1, 0.35, t);
-    if (abs(n) < w) {
-        float strand = smoothstep(0.25, 0.0, abs(fract((s * 0.55 - abs(n)) * 140.0) - 0.5) - 0.2);
-        float k = strand * 0.45 * smoothstep(w, w * 0.6, abs(n));
-        half3 c = mix(half3(0.2, 0.55, 0.3), half3(0.75, 0.62, 0.3), half(t));
-        outc = over(half4(c * half(k), half(k)), outc);
-    }
-    // the eye: navy heart, royal blue, teal, bronze, green
-    float2 e = float2((s - len * 0.84) / 0.07, n / 0.05);
-    float r = length(e);
-    if (r < 1.2) {
-        half3 c = r < 0.35 ? half3(0.04, 0.12, 0.36) : (r < 0.55 ? half3(0.12, 0.35, 0.88)
-                : (r < 0.75 ? half3(0.12, 0.7, 0.65) : (r < 0.95 ? half3(0.8, 0.62, 0.25) : half3(0.24, 0.55, 0.24))));
-        float k = smoothstep(1.2, 1.05, r) * 0.85;
-        outc = over(half4(c * half(k), half(k)), outc);
-    }
-    return outc;
+// one curtain of aurora light: a soft band waving slowly across, its centre at y0,
+// streaked with vertical rays; [up] is the side it fades out wider toward (away from the
+// middle, so the lyrics keep the dark centre)
+float curtain(float2 uv, float aspect, float y0, float up, float seed) {
+    float x = uv.x * aspect;
+    float c = y0 + 0.05 * sin(x * 2.3 + uTime * 0.25 + seed) + 0.03 * sin(x * 5.1 - uTime * 0.4 + seed * 2.0);
+    float d = uv.y - c;
+    float wide = d * up > 0.0 ? 0.2 : 0.055;
+    float band = exp(-(d / wide) * (d / wide));
+    float rays = 0.45 + 0.35 * noise(float2(x * 38.0 + seed * 7.0, uTime * 0.2)) + 0.2 * noise(float2(x * 90.0 - seed, uTime * 0.35));
+    float drift = 0.75 + 0.25 * sin(x * 1.3 - uTime * 0.2 + seed);
+    return band * rays * drift;
 }
 
-// India: the tricolour waving, the Ashoka Chakra turning in navy (brighter on the beat),
-// marigold petals falling, and two peacock feathers swaying up from the bottom corners
+// India: a saffron aurora high up, an emerald one low down, flowing like silk over a navy
+// night, and a fine white thread of light between them; the middle stays dark for the
+// lyrics. Both curtains lift a little on the beat.
 half4 india(float2 uv, float aspect) {
-    float3 w = cloth(uv);
-    float2 p = w.xy;
-    half3 col = p.y < 1.0 / 3.0 ? half3(1.0, 0.6, 0.2) : (p.y < 2.0 / 3.0 ? half3(1.0) : half3(0.075, 0.53, 0.03));
-    float Rc = min(0.125, 0.2 * aspect);
-    float2 c = (p - 0.5) * float2(aspect, 1.0);
-    float ch = chakra(c, Rc);
-    half3 navy = mix(half3(0.0, 0.0, 0.5), half3(0.25, 0.35, 1.0), half(exp(-uBeat * 4.0) * 0.6));
-    col = mix(col, navy, half(ch)) * half(w.z);
-    float a = 0.46;
-    half4 outc = half4(col * half(a), half(a));
+    float pulse = 1.0 + 0.15 * exp(-uBeat * 3.0);
+    // the night: navy, deepest at the top
+    half3 sky = mix(half3(0.01, 0.02, 0.08), half3(0.03, 0.06, 0.18), half(uv.y));
+    float skyA = 0.55;
+    half4 outc = half4(sky * half(skyA), half(skyA));
+    float st = particles(uv * float2(aspect, 1.0), 22.0, float2(0.004, 0.0), 0.04, 41.0, 0.0) * 0.35 * smoothstep(0.75, 0.2, abs(uv.y - 0.5) * 2.0 + 0.3);
+    outc = over(half4(half3(1.0) * half(st), half(st)), outc);
 
-    // marigolds
-    float pet = 0.0;
-    float2 q = uv * float2(aspect, 1.0) * 6.0 + float2(sin(uTime * 0.3) * 0.5, -uTime * 0.3);
-    float2 id = floor(q);
-    float rr = hash(id + 31.0);
-    half3 pc = half3(1.0, 0.6, 0.12);
-    if (rr > 0.6) {
-        float2 f = fract(q) - 0.5 - float2(hash(id + 3.0) - 0.5, hash(id + 8.0) - 0.5) * 0.5;
-        float ang = uTime * (0.8 + rr) + rr * 6.28;
-        float2 rf = float2(f.x * cos(ang) - f.y * sin(ang), f.x * sin(ang) + f.y * cos(ang));
-        pet = smoothstep(0.13, 0.08, length(rf * float2(1.0, 1.8))) * 0.8;
-        pc = rr > 0.8 ? half3(1.0, 0.78, 0.1) : half3(1.0, 0.5, 0.08);
-    }
-    outc = over(half4(pc * half(pet), half(pet)), outc);
+    float s1 = curtain(uv, aspect, 0.22, -1.0, 1.0) * 0.62 * pulse;
+    half3 saffron = mix(half3(1.0, 0.55, 0.12), half3(1.0, 0.82, 0.45), half(clamp(s1 * 1.2, 0.0, 1.0)));
+    outc = over(half4(saffron * half(s1), half(min(s1, 1.0))), outc);
 
-    // feathers, in screen space with the height as the unit
-    float2 sp = uv * float2(aspect, 1.0);
-    float len = 0.4;
-    half4 f1 = feather(sp, float2(0.0, 1.08), 0.42 + 0.06 * sin(uTime * 0.7), len);
-    half4 f2 = feather(sp, float2(aspect, 1.08), -0.42 + 0.06 * sin(uTime * 0.7 + 1.9), len);
-    return over(f2, over(f1, outc));
+    float s2 = curtain(uv, aspect, 0.8, 1.0, 4.0) * 0.62 * pulse;
+    half3 emerald = mix(half3(0.05, 0.6, 0.25), half3(0.3, 0.95, 0.65), half(clamp(s2 * 1.2, 0.0, 1.0)));
+    outc = over(half4(emerald * half(s2), half(min(s2, 1.0))), outc);
+
+    float x = uv.x * aspect;
+    float ty = 0.5 + 0.012 * sin(x * 2.3 + uTime * 0.25) + 0.006 * sin(x * 5.1 - uTime * 0.4);
+    float dt = abs(uv.y - ty);
+    float thread = (smoothstep(0.0025, 0.0, dt) * 0.18 + exp(-dt * 120.0) * 0.06) * (0.7 + 0.3 * sin(x * 0.9 + uTime * 0.3));
+    return over(half4(half3(1.0) * half(thread), half(thread)), outc);
 }
 
 half4 main(float2 fc) {

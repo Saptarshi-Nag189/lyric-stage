@@ -4,6 +4,7 @@ import com.lyricstage.core.stage.Scene
 import com.lyricstage.core.stage.SongScenes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SongScenesTest {
@@ -58,6 +59,13 @@ class SongScenesTest {
         assertEquals(Scene.RAIN, scene("Dancing in the Rain", "Someone"))
         assertEquals(Scene.STARFIELD, scene("Under the Stars", "Someone"))
         assertNull(scene("Raindrop", "Someone"))
+    }
+
+    @Test fun catalogueCoversEveryScene() {
+        val c = SongScenes.catalogue()
+        assertEquals(Scene.entries.toList(), c.map { it.scene })
+        c.forEach { assertTrue(it.scene.label, it.songs.isNotEmpty() || it.rules.isNotEmpty()) }
+        assertTrue(c.first { it.scene == Scene.INDIA }.songs.contains("Jana Gana Mana"))
     }
 
     @Test fun ordinarySongsGetNoScene() {
