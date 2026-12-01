@@ -56,6 +56,7 @@ import com.lyricstage.core.stage.SceneMatch
 import com.lyricstage.core.stage.SongScenes
 import com.lyricstage.core.stage.TemplateId
 import com.lyricstage.lyrics.LyricsState
+import com.lyricstage.settings.ArtworkStyle
 import com.lyricstage.settings.BackgroundMode
 import com.lyricstage.settings.RippleMode
 import com.lyricstage.stage.LyricFont
@@ -263,8 +264,18 @@ fun LookPage(vm: StageViewModel, systemReduceMotion: Boolean, onBack: () -> Unit
                 ),
                 s.background,
             ) { mode -> vm.updateSettings { it.copy(background = mode) } }
+            if (s.background == BackgroundMode.ARTWORK) {
+                Spacer(Modifier.height(10.dp))
+                Segmented(
+                    listOf(
+                        ArtworkStyle.BLUR to stringResource(R.string.artwork_blur),
+                        ArtworkStyle.TURNTABLE to stringResource(R.string.artwork_turntable),
+                    ),
+                    s.artworkStyle,
+                ) { style -> vm.updateSettings { it.copy(artworkStyle = style) } }
+            }
             Spacer(Modifier.height(14.dp))
-            BackgroundPreview(s.background, palette, np?.art, s.pools, s.rippleStrength, s.glassAmount, s.frost, s.lyricFont, s.reduceMotion || systemReduceMotion)
+            BackgroundPreview(s.background, s.artworkStyle, palette, np?.art, s.pools, s.rippleStrength, s.glassAmount, s.frost, s.lyricFont, s.reduceMotion || systemReduceMotion)
             Spacer(Modifier.height(14.dp))
             PercentSlider(stringResource(R.string.settings_pools), s.pools, 0f..2f, 0, accent) { v -> vm.updateSettings { it.copy(pools = v) } }
             Spacer(Modifier.height(12.dp))

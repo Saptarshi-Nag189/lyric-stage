@@ -2,6 +2,7 @@ package com.lyricstage.background
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.Color as AColor
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
@@ -37,11 +38,17 @@ import com.lyricstage.core.stage.SceneMatch
 import com.lyricstage.palette.downscale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.floor
 
 /**
- * A song's scene ([SCENE_AGSL]) drawn over the stage background, at half resolution and
- * scaled up. It fades in over a second when the scene starts. The caller decides whether
- * a scene shows at all; this only draws one.
+ * A song's scene drawn as the stage's background, at half resolution and scaled up. Each
+ * scene is its own shader (see [sceneSource]), built once when the scene first shows. It
+ * fades in over a second. The caller decides whether a scene shows at all.
+ *
+ * The scene keeps time with the music: real beats when the beat listener hears them,
+ * otherwise a steady 113 beats a minute so the dancers never freeze; a word after a pause
+ * counts as a new line.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
@@ -56,7 +63,7 @@ fun SceneLayer(
 ) {
     val scene = match.scene
     val flag = match.flag
-    val shader = remember { runCatching { RuntimeShader(SCENE_AGSL) }.getOrNull() } ?: return
+    val shader = remember(scene) { runCatching { RuntimeShader(sceneSource(scene)) }.getOrNull() } ?: return
     val brush = remember(shader) { ShaderBrush(shader) }
     val time = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animate) {
@@ -70,21 +77,17 @@ fun SceneLayer(
     }
     val fade = remember(match) { Animatable(0f) }
     LaunchedEffect(match) { fade.animateTo(1f, tween(1000)) }
+    val beat = remember(match) { SceneBeat(clock.seconds()) }
 
-    // only the album echo reads the cover; the rest get a 1x1 stand-in
-    val artInput by produceState<ArtInput?>(null, art, scene) {
-        value = withContext(Dispatchers.Default) {
-            val bmp = if (scene == Scene.ALBUM_ECHO && art != null) runCatching { downscale(art, 96, 96) }.getOrNull() else null
-            val b = bmp ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-            val sh = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
-            ArtInput(sh, b.width.toFloat(), b.height.toFloat())
-        }
+    // the album scene reads the cover as a 4x4 grid of colours and how busy its edges are
+    val cover by produceState<CoverInput?>(null, art, scene) {
+        value = if (scene != Scene.ALBUM_ART) null else withContext(Dispatchers.Default) { CoverInput.of(art) }
     }
     var full by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     Box(modifier.fillMaxSize().onSizeChanged { full = it }) {
-        val ai = artInput ?: return@Box
         if (full.width == 0) return@Box
+        if (scene == Scene.ALBUM_ART && cover == null) return@Box
         val w = (full.width / SCALE).coerceAtLeast(2)
         val h = (full.height / SCALE).coerceAtLeast(2)
         val sizeDp = with(density) { DpSize(w.toDp(), h.toDp()) }
@@ -100,40 +103,109 @@ fun SceneLayer(
                 },
         ) {
             val t = time.floatValue
+            beat.update(ripples, t)
             shader.setFloatUniform("uRes", size.width, size.height)
             shader.setFloatUniform("uTime", t)
-            shader.setFloatUniform("uScene", scene.ordinal.toFloat())
-            var beat = -1e4f
-            var line = -1e4f
-            val d = ripples.data
-            for (i in 0 until RippleEmitter.MAX) {
-                val start = d[i * 4 + 2]
-                val strength = d[i * 4 + 3]
-                if (strength < 0f) beat = maxOf(beat, start) else if (strength > 0f) line = maxOf(line, start)
-            }
-            shader.setFloatUniform("uBeat", (t - beat).coerceIn(0f, 100f))
-            shader.setFloatUniform("uLine", (t - line).coerceIn(0f, 100f))
+            shader.setFloatUniform("uBeat", beat.sinceBeat)
+            shader.setFloatUniform("uBeatN", beat.count)
+            shader.setFloatUniform("uLine", beat.sinceLine)
+            shader.setFloatUniform("uIntro", t - beat.start)
             fun set(name: String, c: Int) = shader.setFloatUniform(name, Colour.red(c) / 255f, Colour.green(c) / 255f, Colour.blue(c) / 255f)
             set("uC0", palette.accents[0])
             set("uC1", palette.accents.getOrElse(1) { palette.accents[0] })
             set("uC2", palette.accents.getOrElse(2) { palette.accents[0] })
             set("uBase", palette.base)
-            val bands = flag?.colours.orEmpty()
-            shader.setFloatUniform("uFlag", (flag?.layout?.ordinal ?: 0).toFloat())
-            shader.setFloatUniform("uBands", bands.size.coerceAtLeast(1).toFloat())
-            shader.setFloatUniform("uEmblem", (flag?.emblem?.ordinal ?: 0).toFloat())
-            shader.setFloatUniform("uEmblemX", flag?.emblemX ?: 0.5f)
-            set("uF0", bands.getOrElse(0) { 0xFFFFFF })
-            set("uF1", bands.getOrElse(1) { bands.getOrElse(0) { 0xFFFFFF } })
-            set("uF2", bands.getOrElse(2) { bands.getOrElse(0) { 0xFFFFFF } })
-            set("uEC", flag?.emblemColour ?: 0xFFFFFF)
-            shader.setInputShader("uArt", ai.shader)
-            shader.setFloatUniform("uArtSize", ai.w, ai.h)
+            // the four newest ripples: where, how old, how strong
+            val d = ripples.data
+            val order = (0 until RippleEmitter.MAX).sortedByDescending { d[it * 4 + 2] }
+            for (k in 0 until 4) {
+                val i = order[k]
+                val strength = abs(d[i * 4 + 3])
+                val age = t - d[i * 4 + 2]
+                if (strength > 0f && age >= 0f) shader.setFloatUniform("uR$k", d[i * 4], d[i * 4 + 1], age, strength)
+                else shader.setFloatUniform("uR$k", 0f, 0f, 99f, 0f)
+            }
+            if (scene == Scene.FLAG) {
+                val bands = flag?.colours.orEmpty()
+                shader.setFloatUniform("uFlag", (flag?.layout?.ordinal ?: 0).toFloat())
+                shader.setFloatUniform("uBands", bands.size.coerceAtLeast(1).toFloat())
+                shader.setFloatUniform("uEmblem", (flag?.emblem?.ordinal ?: 0).toFloat())
+                shader.setFloatUniform("uEmblemX", flag?.emblemX ?: 0.5f)
+                set("uF0", bands.getOrElse(0) { 0xFFFFFF })
+                set("uF1", bands.getOrElse(1) { bands.getOrElse(0) { 0xFFFFFF } })
+                set("uF2", bands.getOrElse(2) { bands.getOrElse(0) { 0xFFFFFF } })
+                set("uEC", flag?.emblemColour ?: 0xFFFFFF)
+            }
+            cover?.let {
+                shader.setInputShader("uGrid", it.grid)
+                shader.setFloatUniform("uEdge", it.edge)
+            }
             drawRect(brush)
         }
     }
 }
 
-private class ArtInput(val shader: BitmapShader, val w: Float, val h: Float)
+/** The scene's sense of the music's time, kept between frames. */
+private class SceneBeat(val start: Float) {
+    var sinceBeat = 0f
+    var count = 0f
+    var sinceLine = 99f
+    private var lastWord = -1e9f
+    private var lineAt = -1e9f
+
+    fun update(r: RippleEmitter, t: Float) {
+        if (t - r.lastBeat < 1.5f) {
+            sinceBeat = (t - r.lastBeat).coerceAtLeast(0f)
+            count = r.beats.toFloat()
+        } else {
+            val s = t - start
+            sinceBeat = s % PERIOD
+            count = floor(s / PERIOD)
+        }
+        // the newest sung word; one after a pause starts a new line
+        val d = r.data
+        var newest = -1e9f
+        for (i in 0 until RippleEmitter.MAX) if (d[i * 4 + 3] > 0f) newest = maxOf(newest, d[i * 4 + 2])
+        if (newest > lastWord) {
+            if (newest - lastWord > LINE_GAP) lineAt = newest
+            lastWord = newest
+        }
+        sinceLine = (t - lineAt).coerceIn(0f, 99f)
+    }
+
+    companion object {
+        const val PERIOD = 60f / 113f
+        const val LINE_GAP = 0.6f
+    }
+}
+
+/** The cover as the album scene reads it: a 4x4 grid of its colours, and its edge energy. */
+private class CoverInput(val grid: BitmapShader, val edge: Float) {
+    companion object {
+        fun of(art: Bitmap?): CoverInput {
+            val small = art?.let { runCatching { downscale(it, 16, 16) }.getOrNull() }
+            val grid = small?.let { runCatching { downscale(it, 4, 4) }.getOrNull() }
+                ?: Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(AColor.rgb(60, 50, 90)) }
+            var edge = 0.3f
+            if (small != null) {
+                var sum = 0f
+                for (y in 0 until 15) for (x in 0 until 15) {
+                    val c = small.getPixel(x, y)
+                    val r = small.getPixel(x + 1, y)
+                    val b = small.getPixel(x, y + 1)
+                    sum += lumDiff(c, r) + lumDiff(c, b)
+                }
+                edge = (sum / (15 * 15 * 2) / 60f).coerceIn(0f, 1f)
+            }
+            val shader = BitmapShader(grid, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+            return CoverInput(shader, edge)
+        }
+
+        private fun lumDiff(a: Int, b: Int): Float {
+            fun l(c: Int) = 0.299f * AColor.red(c) + 0.587f * AColor.green(c) + 0.114f * AColor.blue(c)
+            return abs(l(a) - l(b))
+        }
+    }
+}
 
 private const val SCALE = 2

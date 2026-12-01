@@ -44,6 +44,14 @@ import com.lyricstage.core.palette.Colour
 import com.lyricstage.core.palette.StagePalette
 import com.lyricstage.palette.downscale
 import com.lyricstage.settings.BackgroundMode
+import com.lyricstage.settings.ArtworkStyle
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
@@ -88,6 +96,11 @@ fun StageBackground(
     /** The shared liquid field, so glass lyrics and glass panels see this background.
      *  Null makes its own - a preview, or nothing else needs to look through it. */
     field: LiquidGlassField? = null,
+    /** With the Artwork background: blurred, or a record turning. */
+    artworkStyle: ArtworkStyle = ArtworkStyle.BLUR,
+    /** A song's scene, drawn as the background in place of the usual one; on the liquid
+     *  background it is drawn into the captured layer, so glass panels show it too. */
+    scene: (@Composable () -> Unit)? = null,
 ) {
     clock.speed = if (reduceMotion) 0.25f else 1f
     if (black) {
@@ -102,8 +115,12 @@ fun StageBackground(
         val shownBase = Colour.rolled(palette.base)
         when {
             mode == BackgroundMode.SOLID -> Canvas(Modifier.fillMaxSize()) { drawRect(Color(shownBase)) }
-            mode == BackgroundMode.ARTWORK && art != null -> ArtworkBlur(art, shownBase)
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> LiquidGlass(palette, ripples, clock, animate, pools, rippleStrength, field)
+            mode == BackgroundMode.ARTWORK && art != null -> {
+                if (artworkStyle == ArtworkStyle.TURNTABLE) ArtworkTurntable(art, shownBase, clock, animate && !reduceMotion)
+                else ArtworkBlur(art, shownBase)
+                scene?.invoke()
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> LiquidGlass(palette, ripples, clock, animate && scene == null, pools, rippleStrength, field, scene)
             else -> GradientFallback(palette, clock, animate, pools)
         }
         // the lyrics' own shadow carries their readability on any background colour, so no
@@ -122,6 +139,7 @@ private fun LiquidGlass(
     pools: Float,
     rippleStrength: Float,
     field: LiquidGlassField?,
+    scene: (@Composable () -> Unit)?,
 ) {
     // the field is shared with the glass lyrics and the glass panels when there is one;
     // otherwise this background keeps its own
@@ -166,6 +184,7 @@ private fun LiquidGlass(
             f.sync(palette, ripples.data, time.floatValue, pools, rippleStrength, size.width, size.height, full.width.toFloat(), full.height.toFloat())
             drawRect(brush)
         }
+        scene?.invoke()
     }
 }
 
@@ -222,6 +241,71 @@ private fun ArtworkBlur(art: Bitmap, shownBase: Int) {
                 alpha = 0.85f,
                 filterQuality = FilterQuality.Low,
             )
+        }
+    }
+}
+
+/**
+ * The cover as a record on a turntable: the sleeve's colours blurred behind, a black disc
+ * with fine grooves and a sheen, the cover as its round label, turning at 33 1/3 while
+ * the music plays, and the tonearm resting in the groove.
+ */
+@Composable
+private fun ArtworkTurntable(art: Bitmap, shownBase: Int, clock: BackgroundClock, animate: Boolean) {
+    val label by produceState<ImageBitmap?>(null, art) {
+        value = withContext(Dispatchers.Default) { downscale(art, 256, 256).asImageBitmap() }
+    }
+    val time = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(animate) { animateTime(time, clock, animate) }
+    Box(Modifier.fillMaxSize()) {
+        ArtworkBlur(art, shownBase)
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(Color.Black.copy(alpha = 0.35f))
+            val r = minOf(size.width * 0.62f, size.height * 0.36f)
+            val c = Offset(size.width * 0.5f, size.height * 0.62f)
+            // the platter's shadow and the disc
+            drawCircle(Color.Black.copy(alpha = 0.5f), r * 1.04f, c + Offset(0f, r * 0.03f))
+            drawCircle(Color(0xFF111114), r, c)
+            // grooves: fine rings, a little lighter every few
+            var g = r * 0.97f
+            var i = 0
+            while (g > r * 0.36f) {
+                drawCircle(Color.White.copy(alpha = if (i % 5 == 0) 0.06f else 0.025f), g, c, style = Stroke(1f))
+                g -= r * 0.012f
+                i++
+            }
+            // the sheen: light caught on two opposite sides of the vinyl, fixed while it turns
+            drawCircle(
+                Brush.sweepGradient(
+                    0f to Color.Transparent, 0.1f to Color.White.copy(alpha = 0.12f), 0.2f to Color.Transparent,
+                    0.5f to Color.Transparent, 0.6f to Color.White.copy(alpha = 0.1f), 0.7f to Color.Transparent,
+                    1f to Color.Transparent, center = c,
+                ),
+                r, c,
+            )
+            // the label: the cover, round, turning at 33 1/3
+            val lb = label
+            val lr = r * 0.34f
+            if (lb != null) {
+                val angle = (time.floatValue * 200f) % 360f
+                rotate(angle, c) {
+                    clipPath(Path().apply { addOval(Rect(c, lr)) }) {
+                        drawImage(lb, srcOffset = IntOffset.Zero, srcSize = IntSize(lb.width, lb.height),
+                            dstOffset = IntOffset((c.x - lr).toInt(), (c.y - lr).toInt()), dstSize = IntSize((lr * 2).toInt(), (lr * 2).toInt()),
+                            filterQuality = FilterQuality.Medium)
+                    }
+                }
+            }
+            drawCircle(Color(0xFFDDDDDD), r * 0.025f, c)
+            // the tonearm: a pivot at the upper right, the arm down to the outer groove
+            val pivot = Offset(c.x + r * 0.95f, c.y - r * 1.05f)
+            val head = Offset(c.x + r * 0.55f, c.y + r * 0.35f)
+            drawCircle(Color(0xFF2A2A30), r * 0.12f, pivot)
+            drawCircle(Color(0xFF8A8A94), r * 0.06f, pivot)
+            drawLine(Color(0xFFB8B8C2), pivot, head, strokeWidth = r * 0.03f, cap = StrokeCap.Round)
+            rotate(-30f, head) {
+                drawRect(Color(0xFF2A2A30), topLeft = head - Offset(r * 0.04f, r * 0.02f), size = Size(r * 0.1f, r * 0.14f))
+            }
         }
     }
 }

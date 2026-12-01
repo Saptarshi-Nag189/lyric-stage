@@ -11,7 +11,7 @@ class SongScenesTest {
     private fun scene(title: String, artist: String, album: String? = null) = SongScenes.match(title, artist, album)?.scene
 
     @Test fun curatedSongsMatchThroughMessyTitles() {
-        assertEquals(Scene.VHS_80S, scene("Never Gonna Give You Up (Remastered 2022)", "Rick Astley"))
+        assertEquals(Scene.RICKROLL, scene("Never Gonna Give You Up (Remastered 2022)", "Rick Astley"))
         assertEquals(Scene.RACING, scene("Lose My Mind (feat. Doja Cat)", "Don Toliver, Doja Cat", "F1 The Album"))
         assertEquals(Scene.GEMS, scene("Sapphire", "Ed Sheeran", "Play"))
         assertEquals(Scene.FOG, scene("Dracula", "Tame Impala & JENNIE"))
@@ -24,6 +24,14 @@ class SongScenesTest {
         assertEquals(Scene.SPOTLIGHTS, scene("Bohemian Rhapsody - Remastered 2011", "Queen"))
         assertEquals(Scene.DISCO, scene("September", "Earth, Wind & Fire"))
         assertEquals(Scene.BIRDS, scene("BIRDS OF A FEATHER", "Billie Eilish"))
+    }
+
+    @Test fun cricketAndFootball() {
+        assertEquals(Scene.CRICKET, scene("De Ghuma Ke", "Shankar-Ehsaan-Loy"))
+        assertEquals(Scene.CRICKET, scene("Some Song", "Someone", "IPL Anthems"))
+        assertEquals(Scene.FOOTBALL, scene("Waka Waka (This Time for Africa)", "Shakira"))
+        assertEquals(Scene.FOOTBALL, scene("Seven Nation Army", "The White Stripes"))
+        assertEquals(Scene.FOOTBALL, scene("Some Song", "Someone", "FIFA World Cup 2026"))
     }
 
     @Test fun anotherArtistsSongOfTheSameNameIsNotCurated() {

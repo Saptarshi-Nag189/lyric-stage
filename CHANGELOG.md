@@ -1,5 +1,38 @@
 # Changelog
 
+## [3.0.0] - 2026-12-01
+
+### Changed
+- Every song scene is rebuilt as a designed, animated illustration that fills the stage,
+  instead of a few effects laid over the liquid background. Each scene is its own shader,
+  keeps time with the music (real beats when the beat listener hears them, a steady pulse
+  otherwise) and answers ripples in its own way: splashes on wet asphalt, sparks off a
+  car, lit floor tiles, spray on the sea, phones flashing in a crowd.
+  - Rickroll (new, Never Gonna Give You Up): a night alley under a street lamp with a
+    faceless dancer in a trench coat and two backing dancers doing the hook's moves on
+    the beat, a neon heart, and a VHS frame.
+  - 80s: Memphis shapes, a cassette with turning reels and a neon floor.
+  - Racing: a night circuit from behind an F1 car; five start lights go out as the scene
+    starts; the chequered flag waves from a marshal's pole instead of sliding across.
+  - Disco: a turning mirror ball, beams, light flecks on the walls, a dance floor that
+    changes pattern on the beat and a crowd in silhouette.
+  - Beach: a sunset beach with a glitter path, waves washing up the sand and palms.
+  - Graveyard: the moon now sits behind cloud between two bare trees over a hill of
+    headstones, with mist and bats.
+  - Also redrawn: synthwave, rain on a window, a snowy village, cherry blossom, fireflies,
+    a turning gem, space, a bonfire, the Take On Me sketch, the Billie Jean pavement,
+    the Hotline Bling light boxes, a rock stage, a murmuration, a sunrise and flags.
+  - Album art: a flowing field made from the cover's colours and layout, broken into
+    shards; the cover itself no longer turns on screen.
+- Glass lyrics are drawn plain while a scene is showing, since the glass would show the
+  liquid background rather than the scene.
+
+### Added
+- Cricket and football scenes: stadiums under lights with crowds, the ball bowled at the
+  stumps and the bails flying, or curled into the net, fireworks and confetti. They come
+  up for World Cup and league songs and for albums about the games.
+- Artwork background: a Turntable style, the cover as the label of a record turning at
+  33 1/3 with a tonearm in the groove.
 ## [2.11.0] - 2026-12-01
 
 ### Changed

@@ -42,6 +42,7 @@ import com.lyricstage.background.RippleEmitter
 import com.lyricstage.background.StageBackground
 import com.lyricstage.core.palette.StagePalette
 import com.lyricstage.core.stage.Ripple
+import com.lyricstage.settings.ArtworkStyle
 import com.lyricstage.settings.BackgroundMode
 import com.lyricstage.stage.LyricFont
 import com.lyricstage.stage.StageFonts
@@ -88,6 +89,7 @@ fun FontPreview(lyricFont: LyricFont, palette: StagePalette) {
 @Composable
 fun BackgroundPreview(
     mode: BackgroundMode,
+    artworkStyle: ArtworkStyle,
     palette: StagePalette,
     art: Bitmap?,
     pools: Float,
@@ -132,6 +134,7 @@ fun BackgroundPreview(
             animate = true, black = false, modifier = Modifier.fillMaxSize(),
             pools = pools, rippleStrength = rippleStrength,
             field = stage?.first,
+            artworkStyle = artworkStyle,
         )
         Canvas(Modifier.fillMaxSize()) {
             // measured once per width: the glass keeps a height map per layout, so the

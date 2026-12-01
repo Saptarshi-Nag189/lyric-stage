@@ -11,12 +11,22 @@ class RippleEmitter {
     val data = FloatArray(MAX * 4)
     private var next = 0
 
+    /** Beats heard so far, and the shader time of the last one: the scenes dance to them. */
+    var beats = 0
+        private set
+    var lastBeat = -1e9f
+        private set
+
     fun emit(r: Ripple, shaderTime: Float) {
         val i = (next++ % MAX) * 4
         data[i] = r.x
         data[i + 1] = r.y
         data[i + 2] = shaderTime
         data[i + 3] = if (r.beat) -r.strength else r.strength
+        if (r.beat) {
+            beats++
+            lastBeat = shaderTime
+        }
     }
 
     fun clear() {

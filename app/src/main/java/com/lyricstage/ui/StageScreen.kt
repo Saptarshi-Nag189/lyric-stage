@@ -205,7 +205,18 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
 
     ImmersiveStage(keepOn = keepAwake)
     // glass is off in battery saver and with the phone's high-contrast text (LocalGlass)
-    val glassOn = LocalGlass.current.on
+    // a song's own scene, for the songs that have one; it takes the place of the background
+    val preview by vm.previewScene.collectAsStateWithLifecycle()
+    val matched = remember(preview, np?.title, np?.artist, np?.album) {
+        preview ?: np?.let { SongScenes.match(it.title, it.artist, it.album) }
+    }
+    val activeScene = matched?.takeIf {
+        (settings.songScenes || preview != null) && !saver && !reduceMotion &&
+            settings.background != BackgroundMode.SOLID && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    }
+    // glass letters show the liquid field through them; over a scene they would show the
+    // wrong picture, so the words are drawn plain while a scene is on
+    val glassOn = LocalGlass.current.on && activeScene == null
     val stageGlass = StageGlass(if (glassOn) liquidField else null, stageSize, settings.frost)
     CompositionLocalProvider(LocalStageGlass provides stageGlass) {
     Box(
@@ -231,17 +242,13 @@ fun StageScreen(vm: StageViewModel, systemReduceMotion: Boolean, onOpenSettings:
             pools = settings.pools,
             rippleStrength = settings.rippleStrength,
             field = liquidField,
+            artworkStyle = settings.artworkStyle,
+            scene = if (activeScene != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                { SceneLayer(activeScene, palette, np?.art, ripples, bgClock, animate = (playing && hasTrack) || preview != null) }
+            } else {
+                null
+            },
         )
-        // a song's own scene over the background, for the few songs that have one
-        val preview by vm.previewScene.collectAsStateWithLifecycle()
-        val scene = remember(preview, np?.title, np?.artist, np?.album) {
-            preview ?: np?.let { SongScenes.match(it.title, it.artist, it.album) }
-        }
-        if (scene != null && (settings.songScenes || preview != null) && !saver && !reduceMotion &&
-            settings.background != BackgroundMode.SOLID && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        ) {
-            SceneLayer(scene, palette, np?.art, ripples, bgClock, animate = (playing && hasTrack) || preview != null)
-        }
 
         val current = np
         AmbientRipples(ambient, readyLyrics, vm.clock, if (beatsActive) beats else null, always = beatRipples) { ripples.emit(it, bgClock.seconds()) }

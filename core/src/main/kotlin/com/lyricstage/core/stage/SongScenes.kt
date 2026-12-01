@@ -4,49 +4,61 @@ import com.lyricstage.core.lyrics.Matching
 import com.lyricstage.core.lyrics.TitleCleaner
 
 /**
- * Special backgrounds for some songs, drawn over the liquid background. Each is the app's
- * own animation, inspired by a song, its video or its album - never footage, never a
- * person's likeness. The shader picks the effect by the ordinal, so new scenes go last.
+ * Special backgrounds for some songs: each a designed, animated scene of the app's own,
+ * inspired by a song, its video or its album - never footage, never a person's likeness.
+ * Each has its own shader, chosen by name, not by position.
  */
 enum class Scene(val label: String) {
-    /** Speed streaks, a checkered sweep, a rev pulse: racing themes (F1). */
+    /** A night circuit from behind an F1 car, with start lights and a marshal's flag. */
     RACING("Racing"),
-    /** Scanlines, a tracking band, an 80s sunset: 80s videos (the Rickroll). */
-    VHS_80S("VHS 80s"),
-    /** A striped sun over a neon grid: synthwave and night drives. */
+    /** Memphis shapes, a cassette and a neon floor: 80s videos. */
+    VHS_80S("80s"),
+    /** A banded sun behind neon mountains and a rolling grid. */
     SYNTHWAVE("Synthwave"),
+    /** Rain on a window over out-of-focus city lights. */
     RAIN("Rain"),
+    /** A snowy village at night. */
     SNOW("Snow"),
-    PETALS("Petals"),
+    /** A cherry branch shedding blossom. */
+    PETALS("Blossom"),
+    /** A meadow at dusk with fireflies. */
     FIREFLIES("Fireflies"),
-    /** Four-point sparkles that twinkle on the beat. */
+    /** One great cut gem turning on velvet. */
     GEMS("Gems"),
-    STARFIELD("Starfield"),
-    /** Sparks rising and flickering. */
-    EMBERS("Embers"),
-    /** Light spots from a disco ball off screen. */
+    /** A nebula, a ringed planet, shooting stars. */
+    STARFIELD("Space"),
+    /** A bonfire in the woods. */
+    EMBERS("Bonfire"),
+    /** A mirror ball, beams and a lit dance floor. */
     DISCO("Disco"),
-    WAVES("Waves"),
-    /** Moonlit mist drifting low: spooky and night songs. */
-    FOG("Moonlit fog"),
-    /** The album cover itself, huge and soft behind the glass, breathing with the beat. */
-    ALBUM_ECHO("Album echo"),
-    /** Pencil hatching that boils frame to frame, like a rotoscoped video ("Take On Me"). */
+    /** A beach at sunset with palms. */
+    WAVES("Beach"),
+    /** A moonlit graveyard with mist and bats. */
+    FOG("Graveyard"),
+    /** A flowing field derived from the cover's colours and layout. */
+    ALBUM_ART("Album art"),
+    /** Pencil on toned paper, redrawn frame by frame ("Take On Me"). */
     SKETCH("Sketch"),
-    /** A floor of tiles lighting up under the beat ("Billie Jean"). */
+    /** Pavement slabs lighting under each step ("Billie Jean"). */
     TILES("Light-up floor"),
-    /** Big soft panels slowly changing colour ("Hotline Bling"). */
+    /** Stepped light boxes in shifting colour ("Hotline Bling"). */
     LIGHTBOX("Lightbox"),
-    /** Stage beams sweeping through haze: concert videos ("Bohemian Rhapsody"). */
-    SPOTLIGHTS("Spotlights"),
-    /** A flock gliding across the sky. */
+    /** A rock stage: truss, moving heads, a jumping crowd. */
+    SPOTLIGHTS("Stage"),
+    /** A murmuration over the marsh at sunset. */
     BIRDS("Birds"),
-    /** Warm rays turning slowly from a sun off screen. */
-    SUNRAYS("Sun rays"),
-    /** A country's flag waving, with birds overhead: anthems and patriotic songs. */
+    /** Sunrise over ridges of hills. */
+    SUNRAYS("Sunrise"),
+    /** A country's flag on a pole: anthems and patriotic songs. */
     FLAG("Flag"),
-    /** An aurora in saffron and green over a navy night, with a fine white thread between. */
+    /** An aurora in saffron and green over a navy night. */
     INDIA("India"),
+    /** "Never Gonna Give You Up": the alley, the coat, the dance, on tape. */
+    RICKROLL("Rickroll"),
+    /** A cricket ground under lights. */
+    CRICKET("Cricket"),
+    /** A football stadium under lights. */
+    FOOTBALL("Football"),
 }
 
 /** How a flag is laid out; the shader reads the ordinal. */
@@ -84,7 +96,7 @@ object SongScenes {
     /** Famous videos and charts, matched on the exact cleaned title and an artist. */
     private val SONGS = listOf(
         // 80s videos
-        Entry("Never Gonna Give You Up", "Rick Astley", Scene.VHS_80S),
+        Entry("Never Gonna Give You Up", "Rick Astley", Scene.RICKROLL),
         Entry("Wake Me Up Before You Go-Go", "Wham!", Scene.VHS_80S),
         Entry("Africa", "Toto", Scene.VHS_80S),
         Entry("Girls Just Want to Have Fun", "Cyndi Lauper", Scene.VHS_80S),
@@ -108,7 +120,7 @@ object SongScenes {
         Entry("We Will Rock You", "Queen", Scene.SPOTLIGHTS),
         Entry("Don't Stop Me Now", "Queen", Scene.SPOTLIGHTS),
         Entry("Smells Like Teen Spirit", "Nirvana", Scene.SPOTLIGHTS),
-        Entry("Seven Nation Army", "The White Stripes", Scene.SPOTLIGHTS),
+        Entry("Seven Nation Army", "The White Stripes", Scene.FOOTBALL),
         Entry("Bad Romance", "Lady Gaga", Scene.SPOTLIGHTS),
         Entry("Thunderstruck", "AC/DC", Scene.SPOTLIGHTS),
         Entry("Enter Sandman", "Metallica", Scene.SPOTLIGHTS),
@@ -183,8 +195,21 @@ object SongScenes {
         Entry("Life Is a Highway", "Rascal Flatts", Scene.RACING),
         Entry("See You Again", "Wiz Khalifa", Scene.RACING),
         Entry("Gasolina", "Daddy Yankee", Scene.RACING),
-        Entry("Shape of You", "Ed Sheeran", Scene.ALBUM_ECHO),
-        Entry("Perfect", "Ed Sheeran", Scene.ALBUM_ECHO),
+        Entry("Shape of You", "Ed Sheeran", Scene.ALBUM_ART),
+        Entry("Perfect", "Ed Sheeran", Scene.ALBUM_ART),
+        // football's tournament songs and terrace anthems
+        Entry("Waka Waka (This Time for Africa)", "Shakira", Scene.FOOTBALL),
+        Entry("Waka Waka", "Shakira", Scene.FOOTBALL),
+        Entry("Wavin' Flag", "K'naan", Scene.FOOTBALL),
+        Entry("La Copa de la Vida", "Ricky Martin", Scene.FOOTBALL),
+        Entry("The Cup of Life", "Ricky Martin", Scene.FOOTBALL),
+        Entry("We Are One (Ole Ola)", "Pitbull", Scene.FOOTBALL),
+        Entry("Hayya Hayya (Better Together)", "Trinidad Cardona", Scene.FOOTBALL),
+        Entry("Dreamers", "Jung Kook", Scene.FOOTBALL),
+        Entry("Live It Up", "Nicky Jam", Scene.FOOTBALL),
+        Entry("Tukoh Taka", "Nicki Minaj", Scene.FOOTBALL),
+        Entry("Three Lions", "The Lightning Seeds", Scene.FOOTBALL),
+        Entry("Freed from Desire", "Gala", Scene.FOOTBALL),
     )
 
     /** India's anthem, national song and best-known patriotic songs, by title alone (they
@@ -202,6 +227,15 @@ object SongScenes {
         "Kadam Kadam Badhaye Ja", "Dhana Dhanya Pushpa Bhara", "Desh Mere", "Mere Watan",
         "Jai Hind", "Bharat Humko Jaan Se Pyara Hai", "Made in India", "Ae Watan Tere Liye",
     ).map { Matching.norm(it) }
+
+    /** Cricket's tournament and league songs, by title alone: many artists record them. */
+    private val CRICKET_SONGS = listOf(
+        "De Ghuma Ke", "Dil Jashn Bole", "Jeetega Jeetega", "Jeetega Jeetega India", "Korbo Lorbo Jeetbo",
+    ).map { Matching.norm(it) }
+
+    /** Albums and titles about the games themselves. */
+    private val CRICKET_RE = Regex("""\b(cricket|ipl|t20)\b""", RegexOption.IGNORE_CASE)
+    private val FOOTBALL_RE = Regex("""\b(world cup|fifa|football|soccer|euro 20\d\d)\b""", RegexOption.IGNORE_CASE)
 
     /** Albums of patriotic songs; "patriotic" alone goes to India too. */
     private val INDIA_ALBUM = Regex(
@@ -298,9 +332,13 @@ object SongScenes {
         Scene.BIRDS to listOf("Titles with bird, wings or flock"),
         Scene.SUNRAYS to listOf("Titles with sun, sunshine or sunrise"),
         Scene.SPOTLIGHTS to listOf("Titles with spotlight"),
+        Scene.CRICKET to listOf("Albums or titles with cricket, IPL or T20"),
+        Scene.FOOTBALL to listOf("Albums or titles with World Cup, FIFA, football or soccer"),
         Scene.INDIA to listOf("Independence Day, Republic Day and patriotic albums", "\"National Anthem of India\" in the title"),
         Scene.FLAG to listOf("\"National Anthem\" with the country's name in the title or album"),
     )
+
+    private val CRICKET_SHOWN = listOf("De Ghuma Ke", "Dil Jashn Bole", "Jeetega Jeetega India", "Korbo Lorbo Jeetbo")
 
     /** India's songs as the list shows them: one spelling each. */
     private val INDIA_SHOWN = listOf(
@@ -317,6 +355,7 @@ object SongScenes {
         val songs = when (sc) {
             Scene.INDIA -> INDIA_SHOWN
             Scene.FLAG -> COUNTRY_SHOWN
+            Scene.CRICKET -> CRICKET_SHOWN
             else -> SONGS.filter { it.scene == sc }.map { "${it.title} - ${it.artist}" }
         }
         SceneSongs(sc, songs, RULES[sc].orEmpty())
@@ -332,7 +371,11 @@ object SongScenes {
             val a = Matching.norm(e.artist)
             if (artists.any { it == a || it.contains(a) || a.contains(it) }) return SceneMatch(e.scene)
         }
+        if (CRICKET_SONGS.any { has(t, it) }) return SceneMatch(Scene.CRICKET)
         anthem(t, Matching.norm(title), Matching.norm(album.orEmpty()), album)?.let { return it }
+        val both = title + " " + album.orEmpty()
+        if (CRICKET_RE.containsMatchIn(both)) return SceneMatch(Scene.CRICKET)
+        if (FOOTBALL_RE.containsMatchIn(both)) return SceneMatch(Scene.FOOTBALL)
         if (!album.isNullOrBlank()) for ((re, scene) in ALBUMS) if (re.containsMatchIn(album)) return SceneMatch(scene)
         for ((re, scene) in KEYWORDS) if (re.containsMatchIn(t)) return SceneMatch(scene)
         return null
