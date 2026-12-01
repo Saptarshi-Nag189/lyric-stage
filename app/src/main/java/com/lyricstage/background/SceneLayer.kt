@@ -180,6 +180,7 @@ private class SceneBeat(val start: Float) {
 }
 
 /** The cover as the album scene reads it: a 4x4 grid of its colours, and its edge energy. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class CoverInput(val grid: BitmapShader, val edge: Float) {
     companion object {
         fun of(art: Bitmap?): CoverInput {
